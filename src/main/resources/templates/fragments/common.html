@@ -1,0 +1,5 @@
+<!doctype html><html lang="zh-CN"><head th:fragment="head(title)">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title th:text="${title}"></title><link rel="stylesheet" th:href="@{/demo/style.css}"></head><body>
+<header th:fragment="header"><a class="logo" th:href="@{/}">APEX<span> MOTORS</span></a><nav><a th:href="@{/}">首页</a><a th:href="@{/demo/index.html}+'#catalog'">探索车型</a><a th:href="@{/demo/index.html}+'#brands'">品牌展厅</a></nav>
+<a th:unless="${session.userId}" th:href="@{/login}">登录</a><form th:if="${session.userId}" method="post" th:action="@{/logout}"><input type="hidden" name="csrf" th:value="${session.csrf}"><button>退出</button></form></header>
+<footer th:fragment="footer">APEX MOTORS · 课程演示 · 价格与库存均为演示数据</footer></body></html>

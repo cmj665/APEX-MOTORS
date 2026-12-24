@@ -1,0 +1,34 @@
+# Maven build output and runtime logs
+/target/
+*.log
+
+# Markdown documents
+*.md
+!/README.md
+
+# IDE workspace and OS metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Developer-specific settings and credentials
+.env
+.env.*
+!.env.example
+application-local.*
+!application-local.example.properties
+*.p12
+*.pfx
+*.jks
+
+# Local Python test environments and caches
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Intermediate research files and downloaded image bundles
+/docs/vehicle-research/_tmp/
+/src/main/resources/static/images/*.zip
