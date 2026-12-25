@@ -2,10 +2,11 @@
 /target/
 *.log
 
-# Local documentation, research and screenshots
+# Local instructions, documentation and screenshots
 /docs/
 *.md
 !/README.md
+/AGENTS.md
 
 # IDE workspace and OS metadata
 .idea/

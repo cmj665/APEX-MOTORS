@@ -1,5 +1,6 @@
 <div class="grid" th:fragment="grid(cars)">
-  <a class="card" th:each="car : ${cars}" th:href="@{/cars/{id}(id=${car.id})}">
+  <div th:each="car : ${cars}">
+  <a class="card" th:href="@{/cars/{id}(id=${car.id})}">
     <img class="art" th:src="@{'/' + ${car.cover}}" th:alt="${car.name}">
     <div class="body">
       <span class="eyebrow" th:text="${car.brand}"></span>
@@ -9,4 +10,9 @@
       <small th:text="${car.stock == 0 ? '售罄' : car.priceNote}"></small>
     </div>
   </a>
+  <form class="body" th:if="${garage != null}" method="post" th:action="@{/garage/favorites/{id}/remove(id=${car.id})}">
+    <input type="hidden" name="csrf" th:value="${session.csrf}">
+    <button class="secondary">取消收藏</button>
+  </form>
+  </div>
 </div>

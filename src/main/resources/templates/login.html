@@ -1,1 +1,37 @@
-<!doctype html><html lang="zh-CN"><head th:replace="~{fragments/common :: head('登录')}"></head><body><header th:replace="~{fragments/common :: header}"></header><main class="wrap"><h1>登录</h1><form class="panel" method="post" th:action="@{/login}"><input type="hidden" name="csrf" th:value="${session.csrf}"><label>用户名<input required maxlength="50" name="username" autocomplete="username"></label><label>密码<input required type="password" name="password" autocomplete="current-password"></label><p th:text="${error}"></p><button>登录</button></form></main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head(${register} ? '注册' : '登录')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <section class="login-layout">
+    <img class="art" th:src="@{/images/cars/porsche/911-gt3-rs/cover.jpg}" alt="Porsche 911 GT3 RS">
+    <form class="panel" method="post" th:action="${register} ? @{/register} : (${admin} ? @{/admin/login} : @{/login})">
+      <h1 th:text="${register} ? '用户注册' : (${admin} ? '管理登录' : '用户登录')"></h1>
+      <p role="status" th:if="${message}" th:text="${message}"></p>
+      <input type="hidden" name="csrf" th:value="${session.csrf}">
+      <input th:if="${carId}" type="hidden" name="carId" th:value="${carId}">
+      <label class="field">用户名
+        <input required maxlength="50" name="username" autocomplete="username" th:value="${username}">
+      </label>
+      <label class="field">密码
+        <input required type="password" name="password" th:minlength="${register} ? 8 : null"
+               th:autocomplete="${register} ? 'new-password' : 'current-password'">
+        <small th:if="${register}">至少 8 个字符，最多 72 个 UTF-8 字节</small>
+      </label>
+      <label class="field" th:if="${register}">确认密码
+        <input required type="password" name="confirmation" autocomplete="new-password">
+      </label>
+      <p role="alert" class="danger" th:if="${error}" th:text="${error}"></p>
+      <div class="summary">
+        <button th:text="${register} ? '注册' : '登录'"></button>
+        <a class="link" th:if="${register}" th:href="@{/login(carId=${carId})}">已有账号，去登录</a>
+        <a class="link" th:if="${!register and !admin}" th:href="@{/register(carId=${carId})}">注册账号</a>
+        <a class="link" th:if="${admin}" th:href="@{/login}">用户登录</a>
+        <a class="link" th:if="${!register and !admin}" th:href="@{/admin/login}">管理登录</a>
+      </div>
+    </form>
+  </section>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body></html>

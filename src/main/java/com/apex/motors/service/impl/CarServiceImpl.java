@@ -57,6 +57,13 @@ public class CarServiceImpl implements CarService {
             .queryParam("size", query.size()).encode().buildAndExpand(query.q()).toUriString();
     }
 
+    public List<CarView> cards(List<Car> items) {
+        if (items.isEmpty()) return List.of();
+        var names = brands.selectList(new QueryWrapper<Brand>().eq("status", "ENABLED"));
+        var categories = cars.categories();
+        return items.stream().map(c -> card(c, names, categories)).toList();
+    }
+
     private CarView card(Car car, List<Brand> brands, List<Category> categories) {
         var brand = brands.stream().filter(b -> b.id.equals(car.brandId)).findFirst().orElseThrow();
         var category = categories.stream().filter(c -> c.id.equals(car.categoryId)).findFirst().orElseThrow();

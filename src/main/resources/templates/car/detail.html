@@ -20,6 +20,15 @@
       <p class="price" th:text="|¥ ${#numbers.formatDecimal(car.price,1,'COMMA',2,'POINT')}|"></p>
       <p th:text="${car.stock == 0 ? '售罄' : '库存 ' + car.stock + ' 辆'}"></p>
       <small th:text="${car.priceNote}"></small>
+      <div class="tabs">
+        <a class="link" th:if="${session.identity == null}" th:href="@{/login(carId=${car.id})}">登录后收藏</a>
+        <form th:if="${session.identity != null and !session.identity.admin()}" method="post"
+              th:action="${saved} ? @{/garage/favorites/{id}/remove(id=${car.id})} : @{/garage/favorites/{id}(id=${car.id})}">
+          <input type="hidden" name="csrf" th:value="${session.csrf}">
+          <input type="hidden" name="detail" value="true">
+          <button th:text="${saved} ? '取消收藏' : '收藏车型'"></button>
+        </form>
+      </div>
       <p th:text="${detail.summary}"></p>
       <p th:text="${detail.description}"></p>
     </div>

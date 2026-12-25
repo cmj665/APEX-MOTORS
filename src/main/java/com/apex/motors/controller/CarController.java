@@ -2,6 +2,8 @@ package com.apex.motors.controller;
 
 import com.apex.motors.dto.CarQuery;
 import com.apex.motors.service.CarService;
+import com.apex.motors.service.GarageService;
+import com.apex.motors.vo.Identity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -12,7 +14,10 @@ import jakarta.servlet.http.HttpServletResponse;
 public class CarController {
     private final CarService service;
 
-    public CarController(CarService service) {
+    private final GarageService garage;
+
+    public CarController(CarService service, GarageService garage) {
+        this.garage = garage;
         this.service = service;
     }
 
@@ -23,7 +28,7 @@ public class CarController {
     }
 
     @GetMapping("/{id}")
-    public String detail(@PathVariable long id, Model model, HttpServletResponse response) {
+    public String detail(@PathVariable long id, @SessionAttribute(required=false) Identity identity, Model model, HttpServletResponse response) {
         var detail = service.detail(id);
         if (detail.isEmpty()) {
             response.setStatus(404);
@@ -31,6 +36,7 @@ public class CarController {
             return "problem";
         }
         model.addAttribute("detail", detail.get());
+        model.addAttribute("saved", identity != null && !identity.admin() && garage.contains(identity.id(), id));
         return "car/detail";
     }
 }

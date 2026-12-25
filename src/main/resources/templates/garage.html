@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('我的车库')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <p class="eyebrow">MY GARAGE</p>
+  <h1>我的车库</h1>
+  <div class="sectionhead">
+    <h2 th:text="|收藏 · ${garage.cars.size()}|"></h2>
+    <span th:text="${garage.displayName}"></span>
+  </div>
+  <div class="empty" th:if="${garage.cars.isEmpty()}">
+    <p>尚未收藏车型</p>
+    <a class="link" th:href="@{/cars}">探索车型</a>
+  </div>
+  <div th:replace="~{car/cards :: grid(${garage.cars})}"></div>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body></html>

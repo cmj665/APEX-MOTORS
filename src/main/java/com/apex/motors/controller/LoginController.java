@@ -1,24 +1,82 @@
 package com.apex.motors.controller;
 
+import com.apex.motors.dto.LoginForm;
 import com.apex.motors.service.impl.LoginService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.util.UUID;
 
 @Controller
 public class LoginController {
     private final LoginService service;
-    public LoginController(LoginService service) { this.service = service; }
-    @GetMapping("/login") public String form() { return "login"; }
-    @PostMapping("/login")
-    public String login(@RequestParam String username, @RequestParam String password, HttpServletRequest req, Model model) {
-        var user = service.authenticate(username,password);
-        if (user.isEmpty()) { model.addAttribute("error","用户名或密码无效"); return "login"; }
-        req.changeSessionId();
-        req.getSession().setAttribute("userId", user.get());
+
+    public LoginController(LoginService service) {
+        this.service = service;
+    }
+
+    @GetMapping({"/login", "/admin/login"})
+    public String form(HttpServletRequest request, Model model, @RequestParam(required=false) Long carId) {
+        model.addAttribute("register", false);
+        model.addAttribute("admin", "/admin/login".equals(request.getAttribute(org.springframework.web.servlet.HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)));
+        model.addAttribute("carId", carId);
+        return "login";
+    }
+
+    @PostMapping({"/login", "/admin/login"})
+    public String login(@RequestParam String username, @RequestParam String password,
+                        @RequestParam(required=false) Long carId, HttpServletRequest request, Model model) {
+        form(request, model, carId);
+        boolean admin = (boolean) model.getAttribute("admin");
+        var identity = service.authenticate(new LoginForm(username, password), admin);
+        if (identity.isEmpty()) {
+            model.addAttribute("error", "用户名或密码无效");
+            model.addAttribute("username", username);
+            return "login";
+        }
+        request.changeSessionId();
+        var session = request.getSession();
+        session.setAttribute("identity", identity.get());
+        session.setAttribute("csrf", UUID.randomUUID().toString());
+        if (admin) return "redirect:/admin";
+        return carId != null && carId > 0 ? "redirect:/cars/" + carId : "redirect:/garage";
+    }
+
+    @GetMapping("/register")
+    public String registration(Model model, @RequestParam(required=false) Long carId) {
+        model.addAttribute("admin", false);
+        model.addAttribute("register", true);
+        model.addAttribute("carId", carId);
+        return "login";
+    }
+
+    @PostMapping("/register")
+    public String register(@RequestParam String username, @RequestParam String password,
+                           @RequestParam String confirmation, @RequestParam(required=false) Long carId,
+                           Model model, RedirectAttributes redirect) {
+        String name = username.strip();
+        String error = service.register(new LoginForm(name, password), confirmation);
+        if (error != null) {
+            model.addAttribute("error", error);
+            model.addAttribute("username", name);
+            return registration(model, carId);
+        }
+        redirect.addFlashAttribute("username", name);
+        redirect.addFlashAttribute("message", "注册成功，请登录");
+        if (carId != null && carId > 0) redirect.addAttribute("carId", carId);
+        return "redirect:/login";
+    }
+
+    @GetMapping("/admin")
+    public String admin() {
+        return "admin";
+    }
+
+    @PostMapping("/logout")
+    public String logout(HttpServletRequest request) {
+        request.getSession().invalidate();
         return "redirect:/";
     }
-    @PostMapping("/logout")
-    public String logout(HttpServletRequest req) { req.getSession().invalidate(); return "redirect:/"; }
 }

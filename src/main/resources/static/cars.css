@@ -21,3 +21,19 @@
 @media (max-width: 800px) {
   .specs { grid-template-columns: 1fr; gap: 24px; }
 }
+
+.login-layout {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  max-width: 980px;
+  margin: 3vh auto;
+  align-items: stretch;
+}
+.login-layout .art { height: 100%; object-fit: cover; }
+.login-layout .panel { padding: clamp(24px, 4vw, 54px); }
+.login-layout h1 { font-size: 34px; margin-bottom: 32px; }
+@media (max-width: 760px) {
+  .login-layout { grid-template-columns: 1fr; }
+  .login-layout .art { height: 180px; }
+}
+.grid > div > a.card { display: block; }
