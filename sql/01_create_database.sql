@@ -5,6 +5,7 @@
 --   mysql -u <用户名> -p < 01_create_database.sql
 -- =============================================================
 
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS apex_motors
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_0900_ai_ci;

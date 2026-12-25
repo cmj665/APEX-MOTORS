@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: apex-motors
+  profiles:
+    # 未指定其他环境时使用 dev
+    default: dev
+  sql:
+    init:
+      # 建表和种子导入由 SQL 脚本手动执行
+      mode: never
+
+server:
+  port: 8080
+  servlet:
+    session:
+      cookie:
+        name: APEX_MOTORS_SESSION
+        http-only: true
+        same-site: lax

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('探索车型 · APEX MOTORS')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="dark"><div class="wrap">
+  <h1>探索车型</h1>
+  <form class="filters" method="get" th:action="@{/cars}">
+    <input type="hidden" name="size" th:value="${query.size}">
+    <label>关键词<input name="q" maxlength="100" placeholder="车型、品牌或 SKU" th:value="${query.q}"></label>
+    <label>品牌<select name="brandId">
+      <option value="">全部品牌</option>
+      <option th:each="b : ${catalog.brands}" th:value="${b.id}" th:selected="${b.id == query.brandId}" th:text="${b.name}"></option>
+    </select></label>
+    <label>一级分类<select name="parentId">
+      <option value="">全部分类</option>
+      <option th:each="k : ${catalog.categories}" th:if="${k.parentId == 0}" th:value="${k.id}" th:selected="${k.id == query.parentId}" th:text="${k.name}"></option>
+    </select></label>
+    <label>二级分类<select name="categoryId">
+      <option value="">全部子类</option>
+      <option th:each="k : ${catalog.categories}" th:if="${k.parentId != 0}" th:data-parent="${k.parentId}" th:value="${k.id}" th:selected="${k.id == query.categoryId}" th:text="${k.name}"></option>
+    </select></label>
+    <label>动力<select name="powerType">
+      <option value="">全部动力</option>
+      <option value="GASOLINE" th:selected="${query.powerType == 'GASOLINE'}">燃油</option>
+      <option value="HYBRID" th:selected="${query.powerType == 'HYBRID'}">混合动力</option>
+      <option value="ELECTRIC" th:selected="${query.powerType == 'ELECTRIC'}">纯电</option>
+    </select></label>
+    <label>最低价（元）<input name="minPrice" type="number" min="0" step="0.01" th:value="${query.minPrice}"></label>
+    <label>最高价（元）<input name="maxPrice" type="number" min="0" step="0.01" th:value="${query.maxPrice}"></label>
+    <label>排序<select name="sort">
+      <option value="default">推荐排序</option>
+      <option value="priceAsc" th:selected="${query.sort == 'priceAsc'}">价格从低到高</option>
+      <option value="priceDesc" th:selected="${query.sort == 'priceDesc'}">价格从高到低</option>
+      <option value="power" th:selected="${query.sort == 'power'}">功率从高到低</option>
+      <option value="speed" th:selected="${query.sort == 'speed'}">极速从高到低</option>
+    </select></label>
+    <div class="actions"><button>筛选</button><a th:href="@{/cars}">重置</a></div>
+  </form>
+  <p th:text="|共 ${catalog.total} 款车型|"></p>
+  <div th:replace="~{car/cards :: grid(${catalog.cars})}"></div>
+  <p th:if="${catalog.cars.isEmpty()}">当前页暂无车型</p>
+  <nav class="tabs" th:if="${catalog.pages > 0}">
+    <a th:if="${query.page > 1}" th:href="${catalog.pageUrl + '&page=' + (query.page - 1)}">上一页</a>
+    <span th:text="|${query.page} / ${catalog.pages}|"></span>
+    <a th:if="${query.page < catalog.pages}" th:href="${catalog.pageUrl + '&page=' + (query.page + 1)}">下一页</a>
+  </nav>
+</div></main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body></html>

@@ -18,7 +18,7 @@ def free_port():
         return listener.getsockname()[1]
 
 
-def verify(directory):
+def verify(directory, seed_test=None, product_test=None):
     password = secrets.token_hex(32)
     db_port = free_port()
     data = directory / "database"
@@ -43,6 +43,10 @@ def verify(directory):
                 time.sleep(.3)
             assert result.returncode == 0 and result.stdout.startswith(b"8.")
             print("MySQL", result.stdout.decode().strip(), flush=True)
+            if seed_test:
+                seed_test(client, env)
+                verify_app(directory, db_port, password, product_test, client, env)
+                return
             for name in ["01_create_database", "02_create_tables", "04_seed_categories", "phase1_home"]:
                 sql = Path("sql", name + ".sql").read_bytes().replace(b"apex_motors", b"apex_motors_test")
                 subprocess.run(client + ["apex_motors_test"] if name == "phase1_home" else client,
@@ -53,12 +57,13 @@ def verify(directory):
             db.wait(timeout=30)
 
 
-def verify_app(directory, db_port, password):
+def verify_app(directory, db_port, password, product_test=None, client=None, db_env=None):
     port = free_port()
-    env = dict(os.environ, APEX_DB_USER="root", APEX_DB_PASSWORD=password,
-               APEX_DB_URL=f"jdbc:mysql://127.0.0.1:{db_port}/apex_motors_test?sslMode=DISABLED&allowPublicKeyRetrieval=true")
+    # Spring 环境变量优先于本地 application-dev.yaml，确保只连接临时库。
+    env = dict(os.environ, SPRING_DATASOURCE_USERNAME="root", SPRING_DATASOURCE_PASSWORD=password,
+               SPRING_DATASOURCE_URL=f"jdbc:mysql://127.0.0.1:{db_port}/apex_motors_test?sslMode=DISABLED&allowPublicKeyRetrieval=true")
     base = f"http://127.0.0.1:{port}"
-    jar = next(Path("target").glob("apex-motors-*.jar"))
+    jar = Path(os.environ.get("APEX_TEST_JAR", "target/apex-motors-0.1.0.jar"))
     with (directory / "spring.log").open("wb") as log:
         app = subprocess.Popen(["java", "-jar", str(jar), "--server.address=127.0.0.1",
                                 f"--server.port={port}"], env=env, stdout=log, stderr=log)
@@ -96,6 +101,8 @@ def verify_app(directory, db_port, password):
                 else:
                     raise AssertionError(path)
             print("PASS: SSR, six featured cars, 6/6/3 cards on pages 1/2/4, seven original image responses, login redirect, validation and CSRF")
+            if product_test:
+                product_test(browser, base, client, db_env, directory)
         except Exception:
             print((directory / "spring.log").read_text(errors="replace")[-7500:])
             raise
@@ -105,5 +112,5 @@ def verify_app(directory, db_port, password):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as temp:
-        verify(Path(temp))
+    with tempfile.TemporaryDirectory(dir=".") as temp:
+        verify(Path(temp).resolve())

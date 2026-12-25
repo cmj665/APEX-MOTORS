@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head(${detail.car.name})}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="dark"><div class="wrap" th:with="car=${detail.car}">
+  <nav class="tabs"><a th:href="@{/cars}">← 全部车型</a></nav>
+  <section class="detail">
+    <div>
+      <img id="mainPhoto" class="art" th:src="@{'/' + ${car.cover}}" th:alt="${car.name}">
+      <div class="thumbs">
+        <button th:each="photo : ${detail.photos}" type="button">
+          <img class="art" th:src="@{'/' + ${photo.path}}" th:alt="${photo.alt ?: car.name}">
+        </button>
+      </div>
+    </div>
+    <div>
+      <p class="eyebrow" th:text="|${car.brand} · ${car.category} · ${car.power}|"></p>
+      <h1 th:text="${car.name}"></h1>
+      <p class="price" th:text="|¥ ${#numbers.formatDecimal(car.price,1,'COMMA',2,'POINT')}|"></p>
+      <p th:text="${car.stock == 0 ? '售罄' : '库存 ' + car.stock + ' 辆'}"></p>
+      <small th:text="${car.priceNote}"></small>
+      <p th:text="${detail.summary}"></p>
+      <p th:text="${detail.description}"></p>
+    </div>
+  </section>
+  <section class="specs">
+    <div><h2>性能与动力系统</h2>
+      <dl><div th:each="spec : ${detail.specs}">
+        <dt th:text="${spec.label}"></dt>
+        <dd><span th:text="${spec.value}"></span> <small th:text="${spec.remarks}"></small></dd>
+      </div></dl>
+    </div>
+    <div><h2 th:text="${car.brand}"></h2><p th:text="${detail.brandDescription}"></p>
+      <details><summary>图片来源与许可</summary>
+        <p th:each="photo : ${detail.photos}">
+          <a th:href="${photo.source}" th:text="${photo.alt ?: car.name}"></a>
+          <small th:text="${photo.author}"></small> <small th:text="${photo.license}"></small>
+        </p>
+      </details>
+    </div>
+  </section>
+  <section th:unless="${detail.related.isEmpty()}">
+    <h2>相关车型</h2>
+    <div th:replace="~{car/cards :: grid(${detail.related})}"></div>
+  </section>
+</div></main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body></html>

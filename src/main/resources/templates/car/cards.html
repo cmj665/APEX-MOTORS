@@ -1,0 +1,12 @@
+<div class="grid" th:fragment="grid(cars)">
+  <a class="card" th:each="car : ${cars}" th:href="@{/cars/{id}(id=${car.id})}">
+    <img class="art" th:src="@{'/' + ${car.cover}}" th:alt="${car.name}">
+    <div class="body">
+      <span class="eyebrow" th:text="${car.brand}"></span>
+      <h3 th:text="${car.name}"></h3>
+      <small th:text="|${car.category} · ${car.power}|"></small>
+      <p class="price" th:text="|¥ ${#numbers.formatDecimal(car.price,1,'COMMA',2,'POINT')}|"></p>
+      <small th:text="${car.stock == 0 ? '售罄' : car.priceNote}"></small>
+    </div>
+  </a>
+</div>

@@ -2,12 +2,13 @@
 -- APEX MOTORS 豪华超跑商城 - 04 分类种子数据
 -- 来源：PRD §4.3 两级商品分类（固定两级，BR-02）
 -- 一级分类 6 个（id 1~6），每级 4 个二级分类（id 7~30）
--- 执行顺序：01 → 02 → 04
+-- 执行顺序：01 → 02 → 03 → 04
 -- =============================================================
 
+SET NAMES utf8mb4;
 USE apex_motors;
 
-TRUNCATE TABLE category;
+START TRANSACTION;
 
 -- 一级分类（parent_id = 0, level = 1）
 INSERT INTO category (id, code, name, parent_id, level, sort_order) VALUES
@@ -16,7 +17,8 @@ INSERT INTO category (id, code, name, parent_id, level, sort_order) VALUES
 (3, 'PERFORMANCE','高性能汽车', 0, 1, 3),
 (4, 'LUXURY',     '豪华座驾',   0, 1, 4),
 (5, 'CLASSICS',   '经典收藏',   0, 1, 5),
-(6, 'ACCESSORIES','精品配件',   0, 1, 6);
+(6, 'ACCESSORIES','精品配件',   0, 1, 6)
+ON DUPLICATE KEY UPDATE id = category.id;
 
 -- 二级分类（level = 2）
 INSERT INTO category (id, code, name, parent_id, level, sort_order) VALUES
@@ -49,4 +51,6 @@ INSERT INTO category (id, code, name, parent_id, level, sort_order) VALUES
 (27, 'ACCESSORIES_WHEELS',     '轮毂与轮胎',   6, 2, 1),
 (28, 'ACCESSORIES_CARBON',     '碳纤维套件',   6, 2, 2),
 (29, 'ACCESSORIES_INTERIOR',   '内饰与座椅',   6, 2, 3),
-(30, 'ACCESSORIES_BOUTIQUE',   '汽车精品周边', 6, 2, 4);
+(30, 'ACCESSORIES_BOUTIQUE',   '汽车精品周边', 6, 2, 4)
+ON DUPLICATE KEY UPDATE id = category.id;
+COMMIT;

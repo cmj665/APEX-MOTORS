@@ -2,7 +2,8 @@
 /target/
 *.log
 
-# Markdown documents
+# Local documentation, research and screenshots
+/docs/
 *.md
 !/README.md
 
@@ -15,6 +16,7 @@ Thumbs.db
 Desktop.ini
 
 # Developer-specific settings and credentials
+/src/main/resources/application-dev.yaml
 .env
 .env.*
 !.env.example
@@ -29,6 +31,5 @@ application-local.*
 __pycache__/
 .pytest_cache/
 
-# Intermediate research files and downloaded image bundles
-/docs/vehicle-research/_tmp/
+# Downloaded image bundles
 /src/main/resources/static/images/*.zip
