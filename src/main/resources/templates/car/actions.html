@@ -1,0 +1,14 @@
+<th:block th:fragment="actions(car)">
+  <a th:if="${session.identity == null}" class="link" th:href="@{/login(carId=${car.id})}">登录后对比或加入清单</a>
+  <th:block th:if="${session.identity != null and !session.identity.admin()}">
+    <form method="post" th:action="@{/cart/add/{id}(id=${car.id})}">
+      <input type="hidden" name="csrf" th:value="${session.csrf}">
+      <button th:disabled="${car.stock == 0}">加入购车清单</button>
+    </form>
+    <form method="post" th:with="chosen=${selected.contains(car.id)}"
+          th:action="${chosen} ? @{/compare/{id}/remove(id=${car.id})} : @{/compare/add/{id}(id=${car.id})}">
+      <input type="hidden" name="csrf" th:value="${session.csrf}">
+      <button class="secondary" th:text="${chosen} ? '移出对比' : '加入对比'"></button>
+    </form>
+  </th:block>
+</th:block>

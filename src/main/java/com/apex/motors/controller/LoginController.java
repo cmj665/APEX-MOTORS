@@ -1,6 +1,7 @@
 package com.apex.motors.controller;
 
 import com.apex.motors.dto.LoginForm;
+import com.apex.motors.service.CompareService;
 import com.apex.motors.service.impl.LoginService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
@@ -12,9 +13,11 @@ import java.util.UUID;
 @Controller
 public class LoginController {
     private final LoginService service;
+    private final CompareService compare;
 
-    public LoginController(LoginService service) {
+    public LoginController(LoginService service, CompareService compare) {
         this.service = service;
+        this.compare = compare;
     }
 
     @GetMapping({"/login", "/admin/login"})
@@ -38,6 +41,7 @@ public class LoginController {
         }
         request.changeSessionId();
         var session = request.getSession();
+        if (session.getAttribute("identity") != null) compare.clear();
         session.setAttribute("identity", identity.get());
         session.setAttribute("csrf", UUID.randomUUID().toString());
         if (admin) return "redirect:/admin";

@@ -37,3 +37,11 @@
   .login-layout .art { height: 180px; }
 }
 .grid > div > a.card { display: block; }
+.car-actions { padding: 12px 0; }
+.car-actions button { padding: 8px 12px; }
+.shopping td { min-width: 155px; overflow-wrap: anywhere; }
+.shopping td .art { margin-bottom: 10px; border-radius: 4px; }
+.shopping td a:hover { text-decoration: underline; }
+.shopping .actions { flex-wrap: nowrap; }
+.shopping .actions button { padding: 9px 12px; }
+.shopping .danger { margin: 6px 0; }

@@ -1,1 +1,16 @@
-<!doctype html><html lang="zh-CN"><head th:replace="~{fragments/common :: head('请求提示')}"></head><body><main class="wrap"><h1 th:text="${message}"></h1><a th:href="@{/}">返回首页</a></main></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('请求提示')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <h1 th:text="${message}"></h1>
+  <div class="tabs" th:if="${shopping}">
+    <a class="link" th:href="@{/cart}">查看购车清单</a>
+    <a class="link" th:href="@{/compare}">查看车型对比</a>
+    <a class="link" th:href="@{/cars}">探索车型</a>
+  </div>
+  <a th:unless="${shopping}" th:href="@{/}">返回首页</a>
+</main>
+</body>
+</html>

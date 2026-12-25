@@ -34,7 +34,7 @@ require("./edge")(async ({base, call, evaluate, sleep}) => {
   await login("driver", "/login", "注册成功");
   assert.equal(await evaluate("document.querySelector('[name=username]').value"), "driver");
   await login("driver", "/cars/1", "收藏车型");
-  await click("main form button", "/cars/1", "取消收藏");
+  await click("form[action='/garage/favorites/1'] button", "/cars/1", "取消收藏");
   await capture("detail");
   await click("header a[href='/garage']", "/garage", "收藏 · 1");
   await capture("garage");

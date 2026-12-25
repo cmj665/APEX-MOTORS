@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('车型对比')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <p class="eyebrow">SIDE BY SIDE</p>
+  <h1>车型对比</h1>
+  <p th:text="|已选择 ${comparison.columns.size()} / 3 款车型|"></p>
+  <div class="empty" th:if="${comparison.columns.isEmpty()}">还没有选择车型</div>
+  <div class="panel tablewrap shopping" th:unless="${comparison.columns.isEmpty()}">
+    <table>
+      <thead><tr>
+        <th>车型</th>
+        <td th:each="col : ${comparison.columns}">
+          <a th:if="${col.car}" th:href="@{/cars/{id}(id=${col.id})}">
+            <img class="art" th:src="@{'/' + ${col.car.cover}}" th:alt="${col.car.name}">
+            <strong th:text="${col.car.name}"></strong>
+          </a>
+          <p class="danger" th:unless="${col.car}">车型已下架或不可用</p>
+          <form method="post" th:action="@{/compare/{id}/remove(id=${col.id})}">
+            <input type="hidden" name="csrf" th:value="${session.csrf}">
+            <button class="link">移除</button>
+          </form>
+        </td>
+      </tr></thead>
+      <tbody>
+        <tr><th>品牌</th><td th:each="col : ${comparison.columns}" th:text="${col.car?.brand ?: '—'}"></td></tr>
+        <tr><th>参考价格</th><td th:each="col : ${comparison.columns}"
+            th:text="${col.car == null} ? '—' : |¥ ${#numbers.formatDecimal(col.car.price,1,'COMMA',2,'POINT')}|"></td></tr>
+        <tr><th>动力类型</th><td th:each="col : ${comparison.columns}" th:text="${col.car?.power ?: '—'}"></td></tr>
+        <tr><th>分类</th><td th:each="col : ${comparison.columns}" th:text="${col.car?.category ?: '—'}"></td></tr>
+        <tr><th>库存</th><td th:each="col : ${comparison.columns}" th:text="${col.car?.stock ?: '—'}"></td></tr>
+        <tr th:each="row : ${comparison.rows}">
+          <th th:text="${row.label}"></th>
+          <td th:each="value : ${row.values}" th:text="${value}"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="summary">
+    <a class="link" th:href="@{/cars}">＋ 添加车型</a>
+    <form th:unless="${comparison.columns.isEmpty()}" method="post" th:action="@{/compare/clear}">
+      <input type="hidden" name="csrf" th:value="${session.csrf}">
+      <button class="secondary">清空对比</button>
+    </form>
+  </div>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

@@ -21,6 +21,7 @@
       <p th:text="${car.stock == 0 ? '售罄' : '库存 ' + car.stock + ' 辆'}"></p>
       <small th:text="${car.priceNote}"></small>
       <div class="tabs">
+        <th:block th:replace="~{car/actions :: actions(${car})}"></th:block>
         <a class="link" th:if="${session.identity == null}" th:href="@{/login(carId=${car.id})}">登录后收藏</a>
         <form th:if="${session.identity != null and !session.identity.admin()}" method="post"
               th:action="${saved} ? @{/garage/favorites/{id}/remove(id=${car.id})} : @{/garage/favorites/{id}(id=${car.id})}">

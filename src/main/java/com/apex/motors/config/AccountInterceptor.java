@@ -26,7 +26,8 @@ public class AccountInterceptor implements HandlerInterceptor {
         if (path.equals("/error")) return true;
         if (handler instanceof HandlerMethod) {
             path = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE).toString();
-        } else if (!path.startsWith("/admin") && !path.startsWith("/garage") && !path.startsWith("/account/")) {
+        } else if (!path.startsWith("/admin") && !path.startsWith("/garage") && !path.startsWith("/account/")
+                && !path.startsWith("/cart") && !path.startsWith("/compare")) {
             return true;
         }
 
@@ -34,7 +35,8 @@ public class AccountInterceptor implements HandlerInterceptor {
         boolean restricted = admin || path.equals("/garage") || path.startsWith("/garage/")
             || path.startsWith("/account/") || path.startsWith("/checkout")
             || path.startsWith("/payment/") || path.startsWith("/test-drive/")
-            || path.startsWith("/compare/");
+            || path.equals("/compare") || path.startsWith("/compare/")
+            || path.equals("/cart") || path.startsWith("/cart/");
         var session = request.getSession(false);
         if (session == null && !restricted && !path.equals("/login") && !path.equals("/register")
                 && request.getMethod().equals("GET")) {

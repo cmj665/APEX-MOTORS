@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('购车清单')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <h1>购车清单</h1>
+  <div class="empty" th:if="${cart.lines.isEmpty()}">
+    <p>清单为空</p>
+    <a class="link" th:href="@{/cars}">探索车型 →</a>
+  </div>
+  <section th:unless="${cart.lines.isEmpty()}">
+    <p class="muted">最多 5 款车型，每款 1 至 3 辆。加入清单不预占库存。</p>
+    <div class="panel tablewrap shopping">
+      <table>
+        <thead><tr><th>车型</th><th>参考单价</th><th>数量</th><th>小计</th><th>操作</th></tr></thead>
+        <tbody>
+        <tr th:each="item : ${cart.lines}">
+          <td>
+            <img class="art" th:if="${item.cover}" th:src="@{'/' + ${item.cover}}" th:alt="${item.name}">
+            <a th:if="${item.available}"
+               th:href="@{/cars/{id}(id=${item.carId})}" th:text="${item.name}"></a>
+            <span th:unless="${item.available}" th:text="${item.name ?: '车型 ' + item.carId}"></span>
+            <p class="danger" th:if="${item.warning}" th:text="|${item.warning} · 无法结算|"></p>
+            <small th:if="${item.name}" th:text="|库存 ${item.stock} 辆|"></small>
+          </td>
+          <td th:text="${item.price == null} ? '—' : |¥ ${#numbers.formatDecimal(item.price,1,'COMMA',2,'POINT')}|"></td>
+          <td>
+            <form class="actions" method="post" th:if="${item.available and item.stock > 0}"
+                  th:action="@{/cart/{id}/quantity(id=${item.id})}">
+              <input type="hidden" name="csrf" th:value="${session.csrf}">
+              <input type="hidden" name="version" th:value="${item.version}">
+              <input class="qty" name="quantity" type="number" required min="1" th:max="${item.stock < 3 ? item.stock : 3}"
+                     th:value="${item.quantity}" th:aria-label="|${item.name} 数量|">
+              <button class="secondary">更新</button>
+            </form>
+            <span th:if="${item.stock == 0 or !item.available}" th:text="${item.quantity}"></span>
+          </td>
+          <td th:text="${item.price == null} ? '—' : |¥ ${#numbers.formatDecimal(item.subtotal,1,'COMMA',2,'POINT')}|"></td>
+          <td>
+            <form method="post" th:action="@{/cart/{id}/remove(id=${item.id})}">
+              <input type="hidden" name="csrf" th:value="${session.csrf}">
+              <input type="hidden" name="version" th:value="${item.version}">
+              <button class="link">移除</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="summary">
+      <h2 th:text="|合计 ¥ ${#numbers.formatDecimal(cart.total,1,'COMMA',2,'POINT')}|"></h2>
+      <a class="link" th:href="@{/cars}">继续选车 →</a>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

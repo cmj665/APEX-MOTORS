@@ -1,6 +1,8 @@
 package com.apex.motors.controller;
 
 import org.springframework.web.bind.annotation.*;
+import com.apex.motors.service.ShoppingException;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.ui.Model;
@@ -12,6 +14,14 @@ import java.sql.SQLException;
 @ControllerAdvice
 public class Errors {
     private static final Logger log = LoggerFactory.getLogger(Errors.class);
+
+    @ExceptionHandler(ShoppingException.class)
+    String shopping(ShoppingException error, Model model, HttpServletResponse response) {
+        response.setStatus(error.status().value());
+        model.addAttribute("message", error.getMessage());
+        model.addAttribute("shopping", true);
+        return "problem";
+    }
 
     @ExceptionHandler({IllegalArgumentException.class, MethodArgumentTypeMismatchException.class})
     @ResponseStatus(HttpStatus.BAD_REQUEST)

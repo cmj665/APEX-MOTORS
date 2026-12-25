@@ -10,6 +10,9 @@
       <small th:text="${car.stock == 0 ? '售罄' : car.priceNote}"></small>
     </div>
   </a>
+  <div th:if="${catalog != null}" class="actions car-actions">
+    <th:block th:replace="~{car/actions :: actions(${car})}"></th:block>
+  </div>
   <form class="body" th:if="${garage != null}" method="post" th:action="@{/garage/favorites/{id}/remove(id=${car.id})}">
     <input type="hidden" name="csrf" th:value="${session.csrf}">
     <button class="secondary">取消收藏</button>
