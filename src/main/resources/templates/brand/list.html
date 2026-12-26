@@ -1,9 +1,10 @@
 <!doctype html><html lang="zh-CN"><head th:replace="~{fragments/common :: head('品牌展厅')}"></head><body>
 <header th:replace="~{fragments/common :: header}"></header><main class="dark"><div class="wrap">
 <div class="sectionhead"><div><div class="eyebrow">MARQUE / BRAND SHOWROOM</div><h2>品牌展厅</h2></div></div>
-<div class="grid"><article class="card" th:each="brand : ${brands}">
-<img class="art" th:if="${brand.logoPath != null}" th:src="@{'/' + ${brand.logoPath}}" th:alt="${brand.name + ' 品牌标识'}">
+<div class="grid brand-showroom"><a class="card" th:each="brand : ${brands}" th:href="@{/cars(brandId=${brand.id})}">
+<img class="art brand-logo" th:if="${brand.logoPath != null}" th:src="@{'/' + ${brand.logoPath}}" th:alt="${brand.name + ' 品牌标识'}">
 <div class="body"><span class="eyebrow" th:text="${brand.nameEn}"></span><h3 th:text="${brand.name}"></h3>
-<p class="muted" th:text="${brand.description}"></p></div></article></div>
+<p class="muted" th:text="${brand.description}"></p>
+<span>查看品牌车型 →</span></div></a></div>
 <p th:if="${brands.isEmpty()}">暂无展示品牌</p>
 </div></main><footer th:replace="~{fragments/common :: footer}"></footer></body></html>

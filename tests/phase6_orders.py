@@ -128,10 +128,10 @@ def check(browser, base, client, env, directory):
     subprocess.run(["node", "tests/order_browser.js", base, str(directory / "order")],
                    env=env, check=True, timeout=90)
     assert query(client, env, "SELECT status,total_amount FROM sales_order ORDER BY id") == [
-        "PAID\t5200000.00", "CANCELLED\t3100000.00"]
+        "PAID\t4988000.00", "CANCELLED\t2988000.00"]
     assert query(client, env, "SELECT car_id,change_qty,change_type FROM stock_log ORDER BY id") == [
         "1\t-1\tORDER_DEDUCT", "2\t-1\tORDER_DEDUCT", "2\t1\tORDER_CANCEL_RESTORE"]
-    assert query(client, env, "SELECT payment_type,amount FROM payment") == ["MOCK\t5200000.00"]
+    assert query(client, env, "SELECT payment_type,amount FROM payment") == ["MOCK\t4988000.00"]
     print("PASS: full amount, order states, inventory ledger", flush=True)
     concurrent_orders(base, client, env)
     rollback_checks(base, client, env)

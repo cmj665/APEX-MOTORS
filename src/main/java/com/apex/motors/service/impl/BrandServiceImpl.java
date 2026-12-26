@@ -15,6 +15,6 @@ public class BrandServiceImpl implements BrandService {
 
     @Override
     public List<Brand> listAll() {
-        return brandMapper.selectList(new QueryWrapper<Brand>().orderByAsc("sort_order", "id"));
+        return brandMapper.selectList(new QueryWrapper<Brand>().eq("status", "ENABLED").orderByAsc("sort_order", "id"));
     }
 }

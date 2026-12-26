@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('预约试驾')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <h1>预约试驾</h1>
+  <form class="panel drive-choice" method="get" th:action="@{/test-drive}" th:unless="${options.isEmpty()}">
+    <label class="field">选择车型
+      <select name="carId" required>
+        <option value="">请选择试驾车型</option>
+        <option th:each="option : ${options}" th:value="${option.id}" th:text="${option.label}"></option>
+      </select>
+    </label>
+    <button>填写预约信息 →</button>
+  </form>
+  <p th:if="${options.isEmpty()}">暂无可预约车型</p>
+  <a class="link" th:href="@{/account/appointments}">我的预约</a>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

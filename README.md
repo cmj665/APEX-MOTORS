@@ -1,86 +1,78 @@
-# APEX MOTORS · Phase 2
+# APEX MOTORS
 
-Java 21、Maven、Spring Boot 4.1.2、Spring MVC、MyBatis-Plus 3.5.17、Thymeleaf SSR、MySQL 8。
+高端超跑商城课程项目。前台支持浏览、收藏、对比、购车清单、模拟全款支付和试驾预约。后台维护品牌、分类、车型、图片和规格，处理库存、订单、预约和用户。车型价格参考公开报价，交易与库存用于教学模拟。 [车型价格及规格来源](docs/vehicle-research/CATALOG_REFERENCE.md)
 
-首页 `/`、车型列表 `/cars`、车型详情 `/cars/{id}`、品牌展厅 `/brands`、登录 `/login`。原型入口为 `/demo/index.html`。
+[最终验收](docs/FINAL_ACCEPTANCE_REPORT.md) · [需求追踪](docs/PRD_TRACEABILITY_MATRIX.md) · [架构图](docs/uml/01-system.svg) · [素材来源](docs/vehicle-research/IMAGE_SOURCES.md)
 
-项目目录中，`sql/` 存放数据库脚本，`scripts/` 存放 Windows 工具，`tests/` 存放验收脚本。设计文档、报告和截图保存在本地 `docs/`，Git 会忽略该目录。
+## 运行环境
 
-## 初始化展示库
+Windows PowerShell，JDK 21，Maven 3.9，MySQL 8。Spring Boot 4.1.2、MyBatis-Plus 3.5.17 和 Thymeleaf 由 Maven 管理。验收脚本需要 Python 3、Node.js 22 或更新版本、Edge 和 PATH 中的 mysql、mysqld、mvn.cmd。项目根目录是执行目录。
 
-Windows PowerShell 可直接运行 `.\scripts\init_database.cmd`。脚本使用本机 3306 端口和 root 账号，交互式输入密码，按 UTF-8 批处理执行 01–06，遇到 SQL 错误立即停止。成功时依次显示 13 张表和 6、30、21、54、77 条记录。
+## 初始化数据库
 
-也可在 MySQL 客户端执行 `SOURCE sql/apex_motors_full.sql`，一次完成初始化和关联检查。分步执行时按下方顺序运行。
-
-在项目根目录打开 MySQL 8 客户端，使用有建库、建表、ALTER、临时表及读写权限的账号。确认目标实例和库名，已有库先备份。脚本固定使用 apex_motors。遇到 SQL 错误应停止执行，断开连接回滚未提交事务，排查后再重试。
-
-```sql
-SOURCE sql/01_create_database.sql
-SOURCE sql/02_create_tables.sql
-SOURCE sql/03_seed_brands.sql
-SOURCE sql/04_seed_categories.sql
-SOURCE sql/05_seed_cars.sql
-SOURCE sql/06_seed_car_images.sql
-SELECT COUNT(*) FROM car;
-SELECT COUNT(*) FROM car_image;
-```
-
-预期 21 款车型、77 张图片。Phase 1 库可按相同顺序升级。02 仅创建缺失表，并按需更新生产状态列和图库唯一索引。03–06 逐个提交事务，保留已有价格、库存和版本。旧版 phase1_home.sql 仅用于复现旧库。商品编码沿用 APEX-001 至 APEX-021。已有自定义库须先核对 ID、编码和关联，重复图库路径会阻止唯一索引建立。
-
-## 启动应用
-
-为应用准备单独的 MySQL 用户，授予 brand、category、car、car_spec、car_image 和 user 的读取权限。应用不会自动执行 SQL。
-
-默认使用 dev 配置。在 IDEA 中可直接运行 ApexApplication。若使用本地配置，在 src/main/resources 下创建 application-dev.yaml，填入以下内容并替换用户名和密码。该文件由 Git 忽略。使用本机 root 账号时，可运行 `.\scripts\connect_local.ps1` 验证连接并更新本地密码。
-
-```yaml
-spring:
-  datasource:
-    url: 'jdbc:mysql://localhost:3306/apex_motors?serverTimezone=Asia/Shanghai'
-    username: '你的 MySQL 用户名'
-    password: '你的 MySQL 密码'
-```
-
-开发配置连接 localhost:3306/apex_motors。也可通过 Spring Boot 环境变量覆盖连接信息。PowerShell 示例：
+新库使用 MySQL 命令行。连接成功后在 mysql> 提示符执行 SOURCE，脚本创建 apex_motors 并导入 14 张表。每次运行检查最后两行，预期 14 表、6 品牌、30 分类、24 车型、85 规格、80 图片，四项异常计数均为 0。
 
 ```powershell
-$env:SPRING_DATASOURCE_URL = 'jdbc:mysql://localhost:3306/apex_motors'
-$env:SPRING_DATASOURCE_USERNAME = Read-Host '数据库用户名'
-$dbCredential = Get-Credential -UserName $env:SPRING_DATASOURCE_USERNAME -Message '数据库连接密码'
-$env:SPRING_DATASOURCE_PASSWORD = $dbCredential.GetNetworkCredential().Password
-mvn package
+mysql --default-character-set=utf8mb4 -u root -p
+```
+
+```sql
+SOURCE D:/mutiHomework/ApexMotors/sql/apex_motors_full.sql
+```
+
+已有 Phase 7 数据库先备份，确认连接目标后执行以下增量脚本。07 补齐管理字段，08 按 SKU 关联新车型、规格和图片。09 按 SKU 补齐现有车型的座位、车身与公开参考价。仅更新已存在的车型时可单独运行 09。10 新增按账号保存的车型对比记录并取消旧数量上限。已有目录仅更新购物功能时可单独执行 10。遇到主键冲突立即停止并执行 ROLLBACK，核对 SKU、品牌和分类。应用启动时 SQL 初始化关闭。
+
+```sql
+USE apex_motors;
+SOURCE D:/mutiHomework/ApexMotors/sql/07_admin_upgrade.sql
+SOURCE D:/mutiHomework/ApexMotors/sql/08_catalog_upgrade.sql
+SOURCE D:/mutiHomework/ApexMotors/sql/09_catalog_reference.sql
+SOURCE D:/mutiHomework/ApexMotors/sql/10_shopping_upgrade.sql
+SELECT id,sku,name,stock FROM car WHERE sku IN ('APEX-022','APEX-023','APEX-024');
+```
+
+## 配置与启动
+
+在同一个终端设置连接参数，替换账号名。运行账号需对业务表有读写权限。上传文件保存在工作目录 uploads，迁移时与数据库一起备份。
+
+```powershell
+$env:SPRING_DATASOURCE_URL = 'jdbc:mysql://localhost:3306/apex_motors?serverTimezone=Asia/Shanghai'
+$env:SPRING_DATASOURCE_USERNAME = 'apex_app'
+$env:SPRING_DATASOURCE_PASSWORD = [System.Net.NetworkCredential]::new('',(Read-Host 'MySQL 密码' -AsSecureString)).Password
+mvn -DskipTests package
 java -jar target/apex-motors-0.1.0.jar
 ```
 
-访问 [本机首页](http://localhost:8080/)。如需指定其他端口，可在 JAR 后添加 --server.port=8081。退出后清除当前终端的 SPRING_DATASOURCE_PASSWORD 环境变量。测试账户应在目标环境独立准备，user.password_hash 填 BCrypt 散列。仓库未预置账户密码。
+开发时也可用 `mvn spring-boot:run`。首页使用 HTTP 8080。若浏览器显示 ERR_SSL_PROTOCOL_ERROR，检查地址栏的协议。 [首页](http://localhost:8080/) · [后台](http://localhost:8080/admin/login)
 
-## 隔离验收
+## 账号
 
-先运行 mvn package，然后在项目根目录执行：
+普通用户可在 [注册页面](http://localhost:8080/register) 注册。首次创建管理员时在配置好数据源的终端执行以下命令，按提示输入 8 至 72 字节的密码。脚本向 user 表写入 BCrypt 散列、ADMIN 和 ENABLED。账号已存在时使用现有账号登录。
 
 ```powershell
-python tests/phase2_seed.py
+mvn dependency:build-classpath "-Dmdep.outputFile=target/classpath.txt"
+$cp = (Get-Content target/classpath.txt -Raw).Trim()
+java -cp $cp scripts/CreateAccount admin ADMIN ENABLED
 ```
 
-需 Python 3、Java 21，且 mysql 和 mysqld 位于 PATH。脚本会创建临时数据目录，以随机密码和独立回环端口运行 MySQL，将原始初始化 SQL 在内存中切换到 apex_motors_test，执行两轮导入并比对五张表，模拟 Phase 1 升级，再启动可执行 JAR。验收后关闭应用并通过 SHUTDOWN 关闭测试数据库。测试独立于默认 3306 实例。
+## 测试
 
-已实测 Java 21.0.10、Maven 3.9.16、MySQL 8.0.46。HTTP 验证首页推荐顺序、分页不重复、最后一页 3 条、图片响应与原始文件一致，以及匿名管理页重定向、错误页码 400、登录 POST 缺少 CSRF 令牌 403。首页真实 Mapper 分页结果同时验证自动配置和 MySQL 分页插件。视觉沿用原型 CSS，本次未运行新首页的浏览器截图对比。
+使用独立项目副本，避免覆盖正在运行的 JAR。验收脚本生成临时 MySQL 数据目录、回环端口、随机密码和测试账号，运行 Maven package 与 test，启动 JAR 并调用 Edge，最后关闭应用和临时数据库。测试截图保存在 docs/screenshots。仅在隔离库中单独执行 Java 测试，部分用例会修改库存和订单。
 
-## Phase 1 文件变更清单
+```powershell
+python -X utf8 tests/phase8_final.py
+```
 
-| 路径 | 内容 |
-| --- | --- |
-| pom.xml、.gitignore | Maven 单体工程、资源打包、本地配置与构建产物忽略 |
-| src/main/java/com/apex/motors/ApexApplication.java | 应用入口和 Mapper 扫描 |
-| config/WebConfig.java（以下 Java 路径相对上述包） | MySQL 分页、Session/角色和 CSRF 拦截、兼容原型图片路径 |
-| controller/HomeController.java、controller/LoginController.java、controller/Errors.java | 首页、登录退出、参数与数据库异常处理 |
-| dto/HomeQuery.java、vo/HomeView.java | 分页输入及校验、首页模型和卡片 |
-| service/HomeService.java、service/impl/HomeServiceImpl.java、service/impl/LoginService.java | 首页查询编排、认证 |
-| entity/Car.java、mapper/CarMapper.java | 车型映射和 BaseMapper |
-| src/main/resources/application.yaml、application-dev.yaml | 公共配置与本地开发配置 |
-| src/main/resources/templates/fragments/common.html | head、header、footer |
-| src/main/resources/templates/home.html、login.html、problem.html | 首页、登录、异常视图 |
-| sql/phase1_home.sql | 独立空库的首页演示基线 |
-| tests/phase1_smoke.py、README.md | 隔离集成测试、运行和初始化说明 |
+若 Edge 位于非默认路径，配置 EDGE_BINARY。IDEA 单类运行时使用独立初始化的测试库，通过 SPRING_DATASOURCE_URL、SPRING_DATASOURCE_USERNAME、SPRING_DATASOURCE_PASSWORD 指定连接。测试结束后关闭终端清除临时环境变量。
 
-订单、支付、补货、正式后台及图库查询尚待后续阶段。已登录用户的角色隔离与禁用账号复核代码已接入拦截器，本轮冒烟测试覆盖匿名路径，没有验证完整角色矩阵。
+## 目录
+
+| 目录 | 职责 |
+|---|---|
+| src/main/java/com/apex/motors | config 拦截和分页，controller 路由，service 规则和事务，mapper SQL，entity 数据映射，dto 输入，vo 页面模型 |
+| src/main/resources | templates SSR 页面与片段，static 样式、交互和图片 |
+| sql | 初始化及增量升级 |
+| src/test/java | Mapper、Service、MockMvc 和事务测试 |
+| tests | MySQL 隔离环境、HTTP 并发、Edge 回归 |
+| scripts | 账号创建等本地工具 |
+| docs | 验收报告、素材登记、截图和 UML |

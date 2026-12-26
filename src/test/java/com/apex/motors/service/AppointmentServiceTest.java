@@ -50,7 +50,7 @@ class AppointmentServiceTest {
 
     @Test
     void permissionsAndTerminalStates() {
-        assertThatThrownBy(() -> service.history(new Identity(2, "ADMIN"))).hasMessageContaining("账号不可用");
+        assertThatThrownBy(() -> service.history(1, new Identity(2, "ADMIN"))).hasMessageContaining("账号不可用");
         assertThatThrownBy(() -> service.cancel(new Identity(2, "CUSTOMER"), "TD1")).hasMessageContaining("账号不可用");
         verifyNoInteractions(appointments);
         for (String status : new String[]{"CONFIRMED", "CANCELLED", "REJECTED"}) {

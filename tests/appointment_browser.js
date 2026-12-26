@@ -22,9 +22,12 @@ require("./edge")(async ({base, call, evaluate, sleep}) => {
   const history = "/account/appointments";
   await call("Page.navigate", {url: base + "/"});
   await wait("/", "预约试驾");
-  await click("main a[href='/test-drive?carId=1']", "/login", "登录后继续预约试驾");
+  await click("header a[href='/test-drive']", "/login", "登录后继续预约试驾");
   await evaluate("document.querySelector('[name=username]').value='driver';" +
     "document.querySelector('[name=password]').value=" + JSON.stringify(process.env.APEX_ACCOUNT_PASSWORD));
+  await click("main button", "/test-drive", "选择车型");
+  await capture("choice");
+  await evaluate("document.querySelector('select[name=carId]').value='1'");
   await click("main button", "/test-drive", "提交预约");
   await click("header a[href='/garage']", "/garage", "我的车库");
   await click("main a[href='/account/appointments']", history, "暂无预约");

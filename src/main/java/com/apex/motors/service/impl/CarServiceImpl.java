@@ -28,7 +28,7 @@ public class CarServiceImpl implements CarService {
         var enabled = brands.selectList(new QueryWrapper<Brand>().eq("status", "ENABLED")
             .orderByAsc("sort_order", "id"));
         if ((!query.powerType().isEmpty() && !POWER.containsKey(query.powerType()))
-                || !Set.of("default", "priceAsc", "priceDesc", "speed", "power").contains(query.sort())
+                || !Set.of("default", "priceAsc", "priceDesc", "speed", "power", "newest").contains(query.sort())
                 || (query.parentId() != null && categories.stream().noneMatch(c ->
                     c.level == 1 && c.id.equals(query.parentId())))
                 || (query.categoryId() != null && categories.stream().noneMatch(c ->
@@ -42,7 +42,7 @@ public class CarServiceImpl implements CarService {
         var cards = page.getRecords().stream().map(c -> card(c, enabled, categories)).toList();
         var options = enabled.stream().map(b -> new CarView.Option(b.id, b.name, 0)).toList();
         var groups = categories.stream().map(c -> new CarView.Option(c.id, c.name, c.parentId)).toList();
-        return new CarView.Catalog(cards, options, groups, page.getTotal(), page.getPages(), pageUrl(query));
+        return new CarView.Catalog(cards, options, groups, cars.bodyTypes(), page.getTotal(), page.getPages(), pageUrl(query));
     }
 
     private String pageUrl(CarQuery query) {
@@ -53,8 +53,9 @@ public class CarServiceImpl implements CarService {
             .queryParamIfPresent("categoryId", Optional.ofNullable(query.categoryId()))
             .queryParamIfPresent("minPrice", Optional.ofNullable(query.minPrice()))
             .queryParamIfPresent("maxPrice", Optional.ofNullable(query.maxPrice()))
+            .queryParam("bodyType", "{body}")
             .queryParam("powerType", query.powerType()).queryParam("sort", query.sort())
-            .queryParam("size", query.size()).encode().buildAndExpand(query.q()).toUriString();
+            .queryParam("size", query.size()).encode().buildAndExpand(query.q(), query.bodyType()).toUriString();
     }
 
     public List<CarView> cards(List<Car> items) {
@@ -67,8 +68,13 @@ public class CarServiceImpl implements CarService {
     private CarView card(Car car, List<Brand> brands, List<Category> categories) {
         var brand = brands.stream().filter(b -> b.id.equals(car.brandId)).findFirst().orElseThrow();
         var category = categories.stream().filter(c -> c.id.equals(car.categoryId)).findFirst().orElseThrow();
-        return new CarView(car.id, car.name, brand.name, category.name, car.coverImage,
-            POWER.get(car.powerType), car.price, car.priceNote, car.stock);
+        var parent = categories.stream().filter(c -> c.id.equals(category.parentId)).findFirst().orElseThrow();
+        String power = car.maxPowerPs != null ? car.maxPowerPs + " PS" :
+            car.originalPower != null && !car.originalPower.isBlank() ? car.originalPower :
+            car.maxPowerKw != null ? car.maxPowerKw + " kW" : "功率暂无数据";
+        return new CarView(car.id, car.name, brand.name, parent.name + " / " + category.name,
+            car.sku, power, car.coverImage,
+            POWER.get(car.powerType), car.price, car.stock);
     }
 
     public Optional<CarView.Detail> detail(long id) {

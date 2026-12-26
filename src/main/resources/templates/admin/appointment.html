@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('预约详情',~{::main})}">
+<main>
+  <section class="panel" th:with="a=${booking}">
+    <h2 th:text="|${a.car} · ${a.label()}|"></h2>
+    <p th:text="${a.number}"></p>
+    <p th:text="|${a.username} · ${a.contact} · ${a.phone}|"></p>
+    <p th:text="|${#temporals.format(a.time,'yyyy-MM-dd HH:mm')} · ${a.store}|"></p>
+    <p th:if="${a.processedAt}" th:text="|${a.remark} · ${#temporals.format(a.processedAt,'yyyy-MM-dd HH:mm')}|"></p>
+    <form th:if="${a.status == 'PENDING_REVIEW'}" method="post" th:action="@{/admin/appointments/{no}/review(no=${a.number})}" class="editor">
+      <input th:replace="~{admin/layout :: csrf}">
+      <label class="wide">处理备注<textarea name="remark" required maxlength="255"></textarea></label>
+      <div class="actions wide">
+        <button name="target" value="CONFIRMED" data-confirm="确认该预约？">确认预约</button>
+        <button name="target" value="REJECTED" data-confirm="拒绝该预约？">拒绝预约</button>
+      </div>
+    </form>
+  </section>
+</main>
+</html>

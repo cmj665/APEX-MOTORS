@@ -25,7 +25,10 @@ INSERT INTO seed_car (id,sku,brand_id,category_id,name,series,model_year,product
 (18, 'APEX-018', 5, 15, 'Panamera Turbo S E-Hybrid', 'Panamera', '2025 款', NULL, 'Panamera Turbo S E-Hybrid 将 4.0 升双涡轮增压 V8 与变速箱内的电机结合，提供插电式混合动力。', 'images/cars/porsche/panamera-turbo-s-e-hybrid/cover.jpg', '1800000.00', 'HYBRID', NULL, 575, 737, NULL, NULL, NULL, NULL, 3, 'ON_SALE', 118, 'https://newsroom.porsche.com/en_US/products/porsche-panamera-turbo-s-e-hybrid-and-panamera-gts-36871.html', '2026-12-24'),
 (19, 'APEX-019', 6, 12, 'Tourbillon', 'Tourbillon（品牌新旗舰系列，接替 Chiron 时代）', NULL, 'IN_PRODUCTION', 'Tourbillon 采用 8.3 升自然吸气 V16 和三台电机。显示的车速为限速值，使用 Speed Key 可达 445 km/h。', 'images/cars/bugatti/tourbillon/cover.jpg', '35000000.00', 'HYBRID', NULL, NULL, NULL, '2.0', NULL, NULL, NULL, 3, 'ON_SALE', 6, 'https://www.bugatti.com/the-bugatti-models/tourbillon/', '2026-12-24'),
 (20, 'APEX-020', 6, 11, 'W16 Mistral', 'W16 Mistral（Chiron 衍生敞篷；W16 动力的敞篷收官之作）', NULL, 'DISCONTINUED', 'W16 Mistral 是采用四涡轮增压 W16 的敞篷跑车。最高车速对应 Top Speed 模式。', 'images/cars/bugatti/w16-mistral/cover.jpg', '42000000.00', 'GASOLINE', 1600, 1177, 1600, '2.4', 420, '全时四驱', NULL, 3, 'ON_SALE', 120, 'https://newsroom.bugatti.com/en/press-releases/bugatti-w16-mistral-the-ultimate-roadster', '2026-12-24'),
-(21, 'APEX-021', 6, 12, 'Chiron Super Sport', 'Chiron（Chiron 家族高性能长尾衍生车型）', NULL, 'DISCONTINUED', 'Chiron Super Sport 采用 8.0 升四涡轮增压 W16，修长的车尾服务于高速行驶。最高车速对应 Top Speed 模式。', 'images/cars/bugatti/chiron-super-sport/detail-1.jpg', '33000000.00', 'GASOLINE', NULL, 1177, 1600, '2.4', 440, '全时四驱', NULL, 3, 'ON_SALE', 121, 'https://newsroom.bugatti.com/en/models/chiron-super-sport', '2026-12-24')
+(21, 'APEX-021', 6, 12, 'Chiron Super Sport', 'Chiron（Chiron 家族高性能长尾衍生车型）', NULL, 'DISCONTINUED', 'Chiron Super Sport 采用 8.0 升四涡轮增压 W16，修长的车尾服务于高速行驶。最高车速对应 Top Speed 模式。', 'images/cars/bugatti/chiron-super-sport/detail-1.jpg', '33000000.00', 'GASOLINE', NULL, 1177, 1600, '2.4', 440, '全时四驱', NULL, 3, 'ON_SALE', 121, 'https://newsroom.bugatti.com/en/models/chiron-super-sport', '2026-12-24'),
+(22, 'APEX-022', 2, 8, 'Huracán Sterrato', NULL, NULL, NULL, 'Huracán Sterrato 搭载 V10 5.2 L 发动机，采用四轮驱动。', 'images/cars/lamborghini/huracan-sterrato/cover.jpg', 3600000.00, 'GASOLINE', NULL, 449, 560, 3.4, 260, '四轮驱动', NULL, 3, 'ON_SALE', 122, 'https://www.lamborghini.com/en-en/history/huracan-sterrato', '2026-12-26'),
+(23, 'APEX-023', 2, 12, 'Aventador SVJ', NULL, NULL, NULL, 'Aventador SVJ 搭载 V12 6498 cm³ 发动机，采用四轮驱动。', 'images/cars/lamborghini/aventador-svj/cover.jpg', 8500000.00, 'GASOLINE', NULL, 566, 720, 2.8, NULL, '四轮驱动', NULL, 3, 'ON_SALE', 123, 'https://www.lamborghini.com/en-en/history/aventador-svj', '2026-12-26'),
+(24, 'APEX-024', 2, 18, 'Huracán STO', NULL, NULL, NULL, 'Huracán STO 搭载 V10 发动机，采用后轮驱动。', 'images/cars/lamborghini/huracan-sto/cover.jpg', 4300000.00, 'GASOLINE', NULL, 470, 565, 3.0, 310, '后轮驱动', NULL, 3, 'ON_SALE', 124, 'https://www.lamborghini.com/en-en/history/huracan-sto', '2026-12-26')
 ;
 
 -- 若 ID 或 SKU 指向其他车型，利用临时表主键冲突中止导入。
@@ -116,7 +119,16 @@ INSERT INTO car_spec (car_id,group_name,spec_key,spec_label,spec_value,unit,sort
 (20, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'W16，排量 7,993 cm³（8.0 L），每缸 4 气门，4 涡轮增压（两级增压 + 水/空中冷）', NULL, 51, NULL),
 (20, '性能', 'SPEED_CONDITION', '极速条件', 'Top Speed 模式 420 km/h (273 mph)；EB/Autobahn/Handling 模式限 380 km/h (236 mph)', NULL, 52, NULL),
 (21, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'W16，排量 7,993 cm³（8.0 L），每缸 4 气门，4 涡轮增压（两级增压 + 水/空中冷）', NULL, 53, NULL),
-(21, '性能', 'SPEED_CONDITION', '极速条件', 'Top Speed 模式 440 km/h (273 mph)；EB/Autobahn/Handling 模式限 380 km/h (236 mph)', NULL, 54, NULL)
+(21, '性能', 'SPEED_CONDITION', '极速条件', 'Top Speed 模式 440 km/h (273 mph)；EB/Autobahn/Handling 模式限 380 km/h (236 mph)', NULL, 54, NULL),
+(22, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'V10 5.2 L', NULL, 55, NULL),
+(22, '性能', 'POWER_ORIGINAL', '原始功率', '610', 'CV', 56, NULL),
+(23, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'V12 6498 cm³', NULL, 57, NULL),
+(23, '性能', 'POWER_ORIGINAL', '原始功率', '770', 'CV', 58, NULL),
+(23, '性能', 'SPEED_CONDITION', '极速条件', '>350 km/h', NULL, 59, NULL),
+(24, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'V10', NULL, 60, NULL),
+(24, '性能', 'POWER_ORIGINAL', '原始功率', '640', 'CV', 61, NULL),
+(7, '车身', 'BODY_TYPE', '车身类型', 'SUV', NULL, 62, NULL),
+(17, '车身', 'BODY_TYPE', '车身类型', '轿车', NULL, 63, NULL)
 ON DUPLICATE KEY UPDATE id = car_spec.id;
 DROP TEMPORARY TABLE seed_car;
 COMMIT;

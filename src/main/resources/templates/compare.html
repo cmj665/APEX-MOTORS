@@ -6,6 +6,7 @@
 <main class="wrap">
   <p class="eyebrow">SIDE BY SIDE</p>
   <h1>车型对比</h1>
+  <p class="compare-notice" role="alert" th:if="${compareNotice}" th:text="${compareNotice}"></p>
   <p th:text="|已选择 ${comparison.columns.size()} / 3 款车型|"></p>
   <div class="empty" th:if="${comparison.columns.isEmpty()}">还没有选择车型</div>
   <div class="panel tablewrap shopping" th:unless="${comparison.columns.isEmpty()}">
@@ -26,7 +27,7 @@
       </tr></thead>
       <tbody>
         <tr><th>品牌</th><td th:each="col : ${comparison.columns}" th:text="${col.car?.brand ?: '—'}"></td></tr>
-        <tr><th>参考价格</th><td th:each="col : ${comparison.columns}"
+        <tr><th>价格</th><td th:each="col : ${comparison.columns}"
             th:text="${col.car == null} ? '—' : |¥ ${#numbers.formatDecimal(col.car.price,1,'COMMA',2,'POINT')}|"></td></tr>
         <tr><th>动力类型</th><td th:each="col : ${comparison.columns}" th:text="${col.car?.power ?: '—'}"></td></tr>
         <tr><th>分类</th><td th:each="col : ${comparison.columns}" th:text="${col.car?.category ?: '—'}"></td></tr>

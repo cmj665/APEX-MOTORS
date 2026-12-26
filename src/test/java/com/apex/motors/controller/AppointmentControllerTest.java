@@ -49,11 +49,14 @@ class AppointmentControllerTest {
 
     @Test
     void formAndPermissions() throws Exception {
+        mvc.perform(get("/test-drive")).andExpect(redirectedUrl("/login?drive=true"));
         mvc.perform(get("/test-drive?carId=1")).andExpect(redirectedUrl("/login?carId=1&drive=true"));
         mvc.perform(get("/account/appointments")).andExpect(redirectedUrl("/login"));
         var admin = session("ADMIN");
         mvc.perform(booking(admin, "2035-01-01T10:30")).andExpect(status().isForbidden());
         var owner = session("CUSTOMER");
+        mvc.perform(get("/test-drive").session(owner)).andExpect(view().name("drive-choice"))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("SF90 Stradale")));
         mvc.perform(get("/test-drive?carId=1").session(owner)).andExpect(view().name("test-drive"))
             .andExpect(content().string(containsString("SF90 Stradale")));
         mvc.perform(get("/test-drive?carId=99999").session(owner)).andExpect(status().isNotFound());
@@ -72,7 +75,7 @@ class AppointmentControllerTest {
         mvc.perform(booking(owner, time).param("userId", "0").param("status", "CONFIRMED"))
             .andExpect(redirectedUrl("/account/appointments"));
         mvc.perform(booking(owner, time)).andExpect(status().isConflict());
-        var row = appointments.history(userId).getFirst();
+        var row = appointments.history(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 12), userId).getRecords().getFirst();
         assertThat(row.status()).isEqualTo("PENDING_REVIEW");
         String path = "/account/appointments/" + row.appointmentNo() + "/cancel";
         mvc.perform(get("/account/appointments").session(owner)).andExpect(content().string(containsString("取消预约")))
@@ -84,7 +87,7 @@ class AppointmentControllerTest {
         mvc.perform(get("/account/appointments").session(owner)).andExpect(content().string(containsString("已取消")))
             .andExpect(content().string(not(containsString("取消预约"))));
         mvc.perform(booking(owner, time)).andExpect(redirectedUrl("/account/appointments"));
-        assertThat(appointments.history(userId)).hasSize(2);
+        assertThat(appointments.history(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 12), userId).getRecords()).hasSize(2);
         assertThat(cars.visible(1).stock).isEqualTo(stock);
     }
 }

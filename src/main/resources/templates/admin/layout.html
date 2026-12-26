@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN" th:fragment="page(title,content)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="|${title} · APEX MOTORS|"></title>
+  <link rel="icon" th:href="@{/favicon.ico}">
+  <link rel="stylesheet" th:href="@{/admin.css}">
+  <script defer th:src="@{/admin.js}"></script>
+</head>
+<body>
+  <aside th:fragment="sidebar">
+    <a class="logo" th:href="@{/admin}">APEX <span>MOTORS</span></a>
+    <nav>
+      <a th:href="@{/admin}" title="数据概览"><b>▦</b><span>数据概览</span></a>
+      <a th:href="@{/admin/brands}" title="品牌管理"><b>◆</b><span>品牌管理</span></a>
+      <a th:href="@{/admin/categories}" title="分类管理"><b>☷</b><span>分类管理</span></a>
+      <a th:href="@{/admin/cars}" title="车型管理"><b>▤</b><span>车型管理</span></a>
+      <a th:href="@{/admin/inventory}" title="库存管理"><b>▥</b><span>库存管理</span></a>
+      <a th:href="@{/admin/orders}" title="订单管理"><b>▧</b><span>订单管理</span></a>
+      <a th:href="@{/admin/appointments}" title="试驾预约"><b>▣</b><span>试驾预约</span></a>
+      <a th:href="@{/admin/users}" title="用户管理"><b>◎</b><span>用户管理</span></a>
+    </nav>
+  </aside>
+  <div class="workspace">
+    <header th:fragment="top(title)">
+      <button type="button" id="toggle" aria-label="折叠导航" aria-expanded="true">☰</button>
+      <a th:href="@{/admin}">管理后台</a><span> / </span><strong th:text="${title}"></strong>
+      <span class="operator" th:text="${operator}"></span>
+      <a th:href="@{/}">返回商城</a>
+      <form method="post" th:action="@{/admin/logout}">
+        <input th:replace="~{admin/layout :: csrf}">
+        <button class="plain">退出登录</button>
+      </form>
+    </header>
+    <div class="body">
+      <h1 th:text="${title}"></h1>
+      <p class="notice" role="status" th:if="${message}" th:text="${message}"></p>
+      <main th:replace="${content}"></main>
+    </div>
+  </div>
+</body>
+</html>
+<input th:fragment="csrf" type="hidden" name="csrf" th:value="${session.csrf}">
+<div th:fragment="pagination" class="pager">
+  <span th:if="${page.total == 0}">暂无数据</span>
+  <th:block th:if="${page.total > 0}">
+    <span th:text="|共 ${page.total} 条 · 第 ${page.current} / ${page.pages} 页|"></span>
+    <button form="filters" name="page" th:value="${page.current - 1}" th:disabled="${page.current <= 1}">上一页</button>
+    <button form="filters" name="page" th:value="${page.current + 1}" th:disabled="${page.current >= page.pages}">下一页</button>
+  </th:block>
+</div>
+<div th:fragment="search(placeholder)" class="fields">
+  <input name="q" maxlength="100" th:placeholder="${placeholder}" th:value="${filter.q}">
+  <select name="status">
+    <option value="">全部状态</option>
+    <option value="ENABLED" th:selected="${filter.status == 'ENABLED'}">启用</option>
+    <option value="DISABLED" th:selected="${filter.status == 'DISABLED'}">停用</option>
+  </select>
+  <button>查询</button>
+</div>
+<th:block th:fragment="dates">
+  <input type="number" name="userId" min="1" placeholder="用户 ID" th:value="${filter.userId}">
+  <input type="number" name="carId" min="1" placeholder="车型 ID" th:value="${filter.carId}">
+  <label>起 <input type="date" name="from" th:value="${filter.from}"></label>
+  <label>止 <input type="date" name="to" th:value="${filter.to}"></label>
+</th:block>

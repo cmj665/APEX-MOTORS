@@ -29,8 +29,8 @@ def concurrent_add(browser, base, env):
 
     with ThreadPoolExecutor(max_workers=6) as pool:
         statuses = list(pool.map(add, range(1, 7)))
-    assert sorted(statuses) == [200] * 5 + [409], statuses
-    print("PASS: six concurrent requests, five accepted, one rejected", flush=True)
+    assert sorted(statuses) == [200] * 6, statuses
+    print("PASS: six concurrent requests, six accepted", flush=True)
 
 
 def check(browser, base, client, env, directory):
@@ -45,7 +45,7 @@ def check(browser, base, client, env, directory):
     concurrent_add(browser, base, env)
     result = subprocess.run(client + ["apex_motors_test", "-e", "SELECT COUNT(*) FROM garage_item"],
                             env=env, check=True, capture_output=True)
-    assert result.stdout.strip() == b"5"
+    assert result.stdout.strip() == b"6"
     products(browser, base, client, env, directory)
 
 

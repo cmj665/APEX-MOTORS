@@ -19,8 +19,11 @@ public class OrderController {
     }
 
     @GetMapping("/checkout")
-    public String checkout(@SessionAttribute Identity identity, HttpSession session, Model model) {
-        var confirmation = orders.checkout(identity.id());
+    public String checkout(@SessionAttribute Identity identity, HttpSession session, Model model,
+                           @RequestParam(required = false) java.util.List<Long> itemIds,
+                           @RequestParam(defaultValue = "false") boolean selection) {
+        var confirmation = orders.checkout(identity.id(),
+            selection && itemIds == null ? java.util.List.of() : itemIds);
         session.setAttribute("confirmation", confirmation);
         model.addAttribute("checkout", confirmation);
         return "checkout";
@@ -35,9 +38,11 @@ public class OrderController {
     }
 
     @GetMapping("/account/orders")
-    public String history(@SessionAttribute Identity identity, @RequestParam(required=false) SalesOrder.Status status,
+    public String history(@RequestParam(defaultValue="1") int page, @SessionAttribute Identity identity, @RequestParam(required=false) SalesOrder.Status status,
                           Model model) {
-        model.addAttribute("orders", orders.history(identity.id(), status));
+        var results = orders.history(page, identity.id(), status);
+        model.addAttribute("pagination", results);
+        model.addAttribute("orders", results.getRecords());
         model.addAttribute("filters", SalesOrder.Status.values());
         model.addAttribute("filter", status);
         return "orders";

@@ -1,12 +1,24 @@
 <!doctype html><html lang="zh-CN"><head th:replace="~{fragments/common :: head('APEX MOTORS')}"></head><body>
 <header th:replace="~{fragments/common :: header}"></header><main class="dark"><div class="wrap">
-<section class="hero"><img class="art" th:src="@{/images/cars/lamborghini/revuelto/rear.jpg}" alt="Revuelto 赛道后视"><div>
-<div class="eyebrow">LAMBORGHINI REVUELTO</div><h1>突破极限<br>驾驭非凡</h1><p>探索世界顶级性能座驾。</p><a th:href="@{/cars}">探索车型 →</a></div></section>
+<section class="hero"><img class="art" th:if="${!home.cards.isEmpty()}" th:src="@{'/' + ${home.cards[0].image}}" th:alt="${home.cards[0].name}"><div>
+<div class="eyebrow">APEX MOTORS</div><h1>突破极限<br>驾驭非凡</h1><p>探索世界顶级性能座驾。</p><a th:href="@{/cars}">探索车型 →</a></div></section>
 <nav class="brandbar"><a th:each="brand : ${home.brands}" th:href="@{/cars(q=${brand})}" th:text="${brand.toUpperCase()}"></a></nav>
+<nav class="home-groups" aria-label="车型分类">
+  <p th:if="${home.categories.isEmpty()}">暂无分类</p>
+  <details th:each="group : ${home.categories}" th:if="${group.parentId == 0}">
+    <summary th:text="${group.name}"></summary>
+    <a th:href="@{/cars(parentId=${group.id})}">全部车型</a>
+    <a th:each="child : ${home.categories}" th:if="${child.parentId == group.id}"
+       th:href="@{/cars(parentId=${group.id},categoryId=${child.id})}" th:text="${child.name}"></a>
+  </details>
+</nav>
 <div class="sectionhead"><div><div class="eyebrow">CURATED COLLECTION</div><h2>探索你的梦想座驾</h2></div></div>
-<div class="grid"><article class="card" th:each="car : ${home.cards}"><a th:href="@{/cars/{id}(id=${car.id})}">
-<img class="art" th:src="@{'/' + ${car.image}}" th:alt="${car.name}"></a><div class="body"><span class="eyebrow" th:text="${car.brand}"></span>
-<h3 th:text="${car.name}"></h3><p class="price"><span th:text="${car.priceWan.toPlainString()}"></span> 万 <small>演示参考价</small></p>
-<a th:replace="~{car/actions :: drive(${car.id})}"></a></div></article></div>
+<div th:replace="~{:: collection(${home.cards})}"></div>
 <p th:if="${home.cards.isEmpty()}">暂无展示车型</p><nav class="tabs"><a th:if="${home.page > 1}" th:href="@{/(page=${home.page - 1})}">上一页</a><a th:if="${home.page < home.pages}" th:href="@{/(page=${home.page + 1})}">下一页</a></nav>
-</div></main><footer th:replace="~{fragments/common :: footer}"></footer></body></html>
+<h2>上新车辆</h2>
+<div th:replace="~{:: collection(${home.latest})}"></div>
+</div></main><footer th:replace="~{fragments/common :: footer}"></footer><div class="grid" th:fragment="collection(items)"><article class="card" th:each="car : ${items}"><a th:href="@{/cars/{id}(id=${car.id})}">
+<img class="art" th:src="@{'/' + ${car.image}}" th:alt="${car.name}"></a><div class="body"><span class="eyebrow" th:text="${car.brand}"></span>
+<h3><a th:href="@{/cars/{id}(id=${car.id})}" th:text="${car.name}"></a></h3><p class="price"><span th:text="${car.priceWan.toPlainString()}"></span> 万</p>
+<span th:if="${car.stock == 0}">售罄</span><a th:replace="~{car/actions :: drive(${car.id})}"></a></div></article></div>
+</body></html>

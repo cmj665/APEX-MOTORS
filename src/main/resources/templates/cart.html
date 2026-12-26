@@ -10,12 +10,22 @@
     <a class="link" th:href="@{/cars}">探索车型 →</a>
   </div>
   <section th:unless="${cart.lines.isEmpty()}">
-    <p class="muted">最多 5 款车型，每款 1 至 3 辆。加入清单不预占库存。</p>
-    <div class="panel tablewrap shopping">
+    <form id="checkout-selection" method="get" th:action="@{/checkout}">
+      <input type="hidden" name="selection" value="true">
+    </form>
+    <div class="panel tablewrap shopping cart-table">
       <table>
-        <thead><tr><th>车型</th><th>参考单价</th><th>数量</th><th>小计</th><th>操作</th></tr></thead>
+        <thead><tr>
+          <th class="choice"><label><input type="checkbox" id="select-all" checked>全选</label></th>
+          <th>车型</th><th>单价</th><th>数量</th><th>小计</th><th>操作</th>
+        </tr></thead>
         <tbody>
         <tr th:each="item : ${cart.lines}">
+          <td class="choice">
+            <input type="checkbox" name="itemIds" form="checkout-selection" th:value="${item.id}"
+                   th:aria-label="|选择 ${item.name ?: item.carId}|" th:checked="${item.warning == null}"
+                   th:disabled="${item.warning != null}" th:data-subtotal="${item.subtotal}">
+          </td>
           <td>
             <img class="art" th:if="${item.cover}" th:src="@{'/' + ${item.cover}}" th:alt="${item.name}">
             <a th:if="${item.available}"
@@ -30,7 +40,7 @@
                   th:action="@{/cart/{id}/quantity(id=${item.id})}">
               <input type="hidden" name="csrf" th:value="${session.csrf}">
               <input type="hidden" name="version" th:value="${item.version}">
-              <input class="qty" name="quantity" type="number" required min="1" th:max="${item.stock < 3 ? item.stock : 3}"
+              <input class="qty" name="quantity" type="number" required min="1" th:max="${item.stock}"
                      th:value="${item.quantity}" th:aria-label="|${item.name} 数量|">
               <button class="secondary">更新</button>
             </form>
@@ -49,8 +59,10 @@
       </table>
     </div>
     <div class="summary">
-      <h2 th:text="|合计 ¥ ${#numbers.formatDecimal(cart.total,1,'COMMA',2,'POINT')}|"></h2>
-      <a class="checkout-link" th:href="@{/checkout}">前往结算 →</a>
+      <h2 aria-live="polite">已选 <span id="selected-count" th:text="${eligible.lines.size()}"></span> 款 · 合计 ¥
+        <span id="selected-total" th:text="${#numbers.formatDecimal(eligible.total,1,'COMMA',2,'POINT')}"></span>
+      </h2>
+      <button class="checkout-link" form="checkout-selection" th:disabled="${eligible.lines.isEmpty()}">前往结算 →</button>
       <a class="link" th:href="@{/cars}">继续选车 →</a>
     </div>
   </section>

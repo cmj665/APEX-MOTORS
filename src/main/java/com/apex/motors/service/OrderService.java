@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import static org.springframework.http.HttpStatus.*;
 
 @Service
@@ -28,10 +29,24 @@ public class OrderService {
     }
 
     public Checkout checkout(long userId) {
+        return checkout(userId, null);
+    }
+
+    public Checkout checkout(long userId, List<Long> itemIds) {
         var view = cart.view(userId);
+        if (itemIds != null) {
+            if (itemIds.isEmpty()) throw new ShoppingException(BAD_REQUEST, "请先选择要结算的车型");
+            var selected = new HashSet<>(itemIds);
+            if (selected.size() != itemIds.size() || selected.contains(null)) {
+                throw new ShoppingException(BAD_REQUEST, "结算选项无效");
+            }
+            var lines = view.lines().stream().filter(line -> selected.contains(line.id())).toList();
+            if (lines.size() != selected.size()) throw new ShoppingException(NOT_FOUND, "清单条目不存在");
+            view = CartView.of(lines);
+        }
         if (view.lines().isEmpty()) throw new ShoppingException(CONFLICT, "购车清单为空");
-        if (view.lines().stream().anyMatch(line -> line.warning() != null)) {
-            throw new ShoppingException(CONFLICT, "请先处理下架或库存不足的车型");
+        for (var line : view.lines()) {
+            if (line.warning() != null) throw new ShoppingException(CONFLICT, line.name() + "：" + line.warning());
         }
         return new Checkout(userId, number("SO"), view);
     }
@@ -52,19 +67,21 @@ public class OrderService {
         if (garage.lockOwner(userId) == null) throw new ShoppingException(FORBIDDEN, "账号不可用");
         // 确认令牌同时是订单唯一编号。并发重试在用户行锁之后检查已提交的订单。
         if (orders.find(userId, confirmation.token()) != null) throw new ShoppingException(CONFLICT, "订单已提交");
-        var entries = garage.items(userId).stream().sorted(Comparator.comparingLong(GarageItem::carId)).toList();
-        if (entries.isEmpty() || entries.size() > 5 || entries.size() != confirmation.cart().lines().size()) {
+        var selected = new HashMap<Long, CartView.Line>();
+        for (var line : confirmation.cart().lines()) selected.put(line.id(), line);
+        var entries = garage.items(userId).stream().filter(item -> selected.containsKey(item.id()))
+            .sorted(Comparator.comparingLong(GarageItem::carId)).toList();
+        if (entries.isEmpty() || entries.size() != confirmation.cart().lines().size()) {
             throw changed();
         }
         var snapshots = new ArrayList<OrderItem>();
         for (var entry : entries) {
             var vehicle = stock.lockVisible(entry.carId());
             if (vehicle == null) throw new ShoppingException(CONFLICT, "车型已下架，请重新确认清单");
-            if (entry.quantity() < 1 || entry.quantity() > 3 || vehicle.stock() < entry.quantity()) {
-                throw new ShoppingException(CONFLICT, "库存不足或数量无效，请重新确认清单");
+            if (entry.quantity() < 1 || vehicle.stock() < entry.quantity()) {
+                throw new ShoppingException(CONFLICT, vehicle.name() + "：库存不足或数量无效，请重新确认清单");
             }
-            var line = confirmation.cart().lines().stream().filter(l -> l.id() == entry.id()).findFirst()
-                .orElseThrow(this::changed);
+            var line = selected.get(entry.id());
             if (line.version() != entry.version() || line.quantity() != entry.quantity()
                     || line.carId() != entry.carId() || line.price().compareTo(vehicle.price()) != 0
                     || line.stock() != vehicle.stock() || !line.name().equals(vehicle.name())
@@ -91,14 +108,20 @@ public class OrderService {
         return number;
     }
 
-    public List<SalesOrder> history(long userId, SalesOrder.Status status) {
-        return orders.history(userId, status == null ? null : status.name());
+    public Page<SalesOrder> history(int page, long userId, SalesOrder.Status status) {
+        if (page < 1) throw new IllegalArgumentException();
+        return orders.history(new Page<>(page, 12), userId, status == null ? null : status.name());
     }
 
     @Transactional(readOnly = true)
     public OrderView detail(long userId, String number) {
         var order = owned(orders.find(userId, number));
         return new OrderView(order, orders.items(order.id()), orders.payment(order.id()));
+    }
+
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public SalesOrder lockForDelivery(long userId, String number) {
+        return owned(orders.lock(userId, number));
     }
 
     public SalesOrder pending(long userId, String number) {

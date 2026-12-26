@@ -15,11 +15,11 @@
       </div>
     </div>
     <div>
-      <p class="eyebrow" th:text="|${car.brand} · ${car.category} · ${car.power}|"></p>
+      <p class="eyebrow" th:text="|${car.sku} · ${car.brand} · ${car.category} · ${car.power}|"></p>
       <h1 th:text="${car.name}"></h1>
       <p class="price" th:text="|¥ ${#numbers.formatDecimal(car.price,1,'COMMA',2,'POINT')}|"></p>
       <p th:text="${car.stock == 0 ? '售罄' : '库存 ' + car.stock + ' 辆'}"></p>
-      <small th:text="${car.priceNote}"></small>
+
       <div class="tabs">
         <th:block th:replace="~{car/actions :: actions(${car})}"></th:block>
         <a class="link" th:if="${session.identity == null}" th:href="@{/login(carId=${car.id})}">登录后收藏</a>
@@ -44,8 +44,9 @@
     <div><h2 th:text="${car.brand}"></h2><p th:text="${detail.brandDescription}"></p>
       <details><summary>图片来源与许可</summary>
         <p th:each="photo : ${detail.photos}">
-          <a th:href="${photo.source}" th:text="${photo.alt ?: car.name}"></a>
-          <small th:text="${photo.author}"></small> <small th:text="${photo.license}"></small>
+          <a th:if="${photo.source}" th:href="${photo.source}" th:text="${photo.alt ?: car.name}"></a>
+          <span th:unless="${photo.source}" th:text="${photo.alt ?: car.name}"></span>
+          <small th:text="${photo.author}"></small> <small th:if="${photo.license != null}" th:text="${#strings.replace(photo.license, '课程教学演示用；', '')}"></small>
         </p>
       </details>
     </div>

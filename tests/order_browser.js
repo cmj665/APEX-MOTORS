@@ -20,10 +20,27 @@ require("./edge")(async ({base, call, evaluate, sleep}) => {
     fs.writeFileSync("docs/screenshots/phase6-" + name + ".png", Buffer.from(image.data, "base64"));
   }
   async function place(id) {
-    await call("Page.navigate", {url: base + "/cars/" + id});
-    await wait("/cars/" + id, "加入购车清单");
-    await click("form[action^='/cart/add/'] button", "/cart", "前往结算");
-    await click("a[href='/checkout']", "/checkout", "确认订单");
+    if (id === 1) {
+      for (const car of [2, 1]) {
+        await call("Page.navigate", {url: base + "/cars/" + car});
+        await wait("/cars/" + car, "加入购车清单");
+        await click("form[action^='/cart/add/'] button", "/cart", "前往结算");
+      }
+      await evaluate("document.querySelector('#select-all').click()");
+      assert.ok(await evaluate("document.querySelector('.checkout-link').disabled"));
+      await evaluate("document.querySelector('input[name=itemIds]').click()");
+      assert.ok(await evaluate("document.querySelector('#select-all').indeterminate"));
+      assert.equal(await evaluate("document.querySelector('#selected-total').textContent"), "4,988,000.00");
+      await capture("partial");
+    } else {
+      await call("Page.navigate", {url: base + "/cart"});
+      await wait("/cart", "296 GTB");
+      assert.equal(await evaluate("document.querySelectorAll('input[name=itemIds]').length"), 1);
+      await evaluate("document.querySelector('input[name=itemIds]').click()");
+      assert.ok(await evaluate("!document.querySelector('.checkout-link').disabled"));
+    }
+    await click("button[form='checkout-selection']", "/checkout", "确认订单");
+    assert.equal(await evaluate("document.querySelectorAll('tbody tr').length"), 1);
     await evaluate(`document.querySelector('[name=contactName]').value='王明';
       document.querySelector('[name=purchaseNote]').value='到店提车'`);
     assert.ok(await evaluate("document.querySelector('#phoneHint').innerText.includes('至少 7 位数字')"));
@@ -47,10 +64,10 @@ require("./edge")(async ({base, call, evaluate, sleep}) => {
   await click("main button", "/garage", "我的车库");
   await place(1);
   await capture("pending");
-  await click("main a[href^='/payment/']", "/payment/", "教学模拟支付");
+  await click("main a[href^='/payment/']", "/payment/", "模拟支付");
   await capture("payment");
   await click("form[action$='/failure'] button", "/account/orders/SO", "模拟支付失败");
-  await click("main a[href^='/payment/']", "/payment/", "教学模拟支付");
+  await click("main a[href^='/payment/']", "/payment/", "模拟支付");
   await click("form[action$='/success'] button", "/account/orders/SO", "模拟支付凭证");
   await capture("paid");
   await place(2);

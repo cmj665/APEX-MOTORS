@@ -29,12 +29,17 @@
   margin: 3vh auto;
   align-items: stretch;
 }
-.login-layout .art { height: 100%; object-fit: cover; }
+.login-image {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  background: #0d131b;
+}
+.login-image img { display: block; width: 100%; height: auto; }
 .login-layout .panel { padding: clamp(24px, 4vw, 54px); }
 .login-layout h1 { font-size: 34px; margin-bottom: 32px; }
 @media (max-width: 760px) {
   .login-layout { grid-template-columns: 1fr; }
-  .login-layout .art { height: 180px; }
 }
 .grid > div > a.card { display: block; }
 .car-actions { padding: 12px 0; }
@@ -64,9 +69,70 @@ input[aria-invalid="true"] { border-color: var(--red); }
   align-items: center;
   padding: 8px 14px;
   border-radius: 4px;
-  color: var(--ink);
-  background: #e3c993;
-  font-weight: 600;
+  color: #101113;
+  background: var(--paper);
+  border: 1px solid var(--paper);
 }
-.tabs a.drive-link { color: var(--ink); padding: 11px 18px; }
-.drive-link:hover { background: #f3dba9; }
+.tabs a.drive-link { color: #101113; padding: 11px 18px; }
+.drive-link:hover { opacity: .8; }
+
+.home-groups { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 20px; }
+.home-groups summary { cursor: pointer; }
+.home-groups a { display: block; padding: 8px 0; }
+.wrap:not(.dark .wrap) .tabs a, .wrap:not(.dark .wrap) details a { color: var(--ink); }
+.grid > *, .specs > *, .filters > * { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  header, header nav, header .tools, .brandbar, .tabs, .actions { flex-wrap: wrap; }
+  header { height: auto; gap: 12px; padding: 14px; }
+  header .tools, header nav { gap: 12px; }
+  .brandbar { gap: 12px; }
+  .grid { grid-template-columns: 1fr; }
+  .tablewrap { overflow-x: auto; }
+  .hero h1 { font-size: 36px; }
+}
+
+@media (max-width: 650px) {
+  header { position: static; }
+  .filters input, .filters select, .field input { min-width: 0; max-width: 100%; }
+  .hero .art { width: 100%; }
+  .detail { grid-template-columns: minmax(0, 1fr); }
+  .detail > div { min-width: 0; }
+}
+
+@media (min-width: 1100px) {
+  .home-groups ~ .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.card .brand-logo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 240 / 56;
+  object-fit: contain;
+}
+
+.card:hover .brand-logo { transform: none; }
+
+.brand-showroom .card:hover,
+.brand-showroom .card:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 12px 24px #0005;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand-showroom .card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .brand-showroom .card:hover,
+  .brand-showroom .card:focus-visible { transform: translateY(-6px); }
+}
+
+.cart-table .choice { min-width: 70px; width: 78px; text-align: center; }
+.cart-table .choice label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cart-table .choice input { width: 19px; height: 19px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.cart-table .choice input:disabled { cursor: not-allowed; }
+.compare-notice { font-size: 14px; color: #a43230; margin: 8px 0 0; }
+.dark .compare-notice { color: #f5ce86; }
+.garage-card { display: flex; flex-direction: column; background: white; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.garage-card > .card { flex: 1; border: 0; border-radius: 0; }
+.favorite-action { display: flex; justify-content: flex-end; padding: 16px 20px; border-top: 1px solid var(--line); }
+.favorite-action button { padding: 8px 16px; color: #5d5341; border-color: #c5b69b; }
+
+.drive-choice { max-width: 540px; margin-bottom: 20px; }
+.drive-choice select { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 4px; }

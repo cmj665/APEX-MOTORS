@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('车型详情与编辑',~{::main})}">
+<main>
+  <section th:with="car=${detail?.car}">
+    <div class="toolbar" th:if="${car}">
+      <h2 th:text="|${car.name} · ${car.status} · 库存 ${car.stock} 辆 · 版本 ${car.version}|"></h2>
+      <div class="actions">
+        <a class="link" href="#images">图片管理</a><a class="link" href="#specs">扩展规格</a>
+        <a class="link" th:href="@{/admin/inventory(q=${car.sku})}">调整库存</a>
+        <form method="post" th:action="@{/admin/cars/{id}/sale(id=${car.id})}" data-confirm="确认更改上架状态？">
+          <input th:replace="~{admin/layout :: csrf}">
+      <input type="hidden" name="version" th:value="${car.version}">
+          <button name="status" th:value="${car.status == 'ON_SALE' ? 'OFF_SALE' : 'ON_SALE'}"
+                  th:text="${car.status == 'ON_SALE' ? '下架' : '上架'}"></button>
+        </form>
+      </div>
+    </div>
+    <form class="panel editor" method="post" th:action="${car == null} ? @{/admin/cars} : @{/admin/cars/{id}(id=${car.id})}">
+      <input th:replace="~{admin/layout :: csrf}">
+      <input type="hidden" name="version" th:if="${car}" th:value="${car.version}">
+      <label>车型编码<input name="sku" required maxlength="40" pattern="[a-zA-Z0-9_\-]+" th:value="${car?.sku}" th:readonly="${car != null}"></label>
+      <label>车型名称<input name="name" required maxlength="100" th:value="${car?.name}"></label>
+      <label>品牌<select name="brandId" required>
+        <option th:each="b : ${catalog.brands}" th:if="${b.status == 'ENABLED' or b.id == car?.brandId}" th:value="${b.id}"
+                th:text="${b.status == 'ENABLED' ? b.name : b.name + '（停用）'}" th:selected="${b.id == car?.brandId}"></option>
+      </select></label>
+      <label>二级分类<select name="categoryId" required>
+        <option th:each="k : ${catalog.categories}" th:if="${k.level == 2 and (k.status == 'ENABLED' or k.id == car?.categoryId)}"
+                th:value="${k.id}" th:text="${k.status == 'ENABLED' ? k.name : k.name + '（停用）'}" th:selected="${k.id == car?.categoryId}"></option>
+      </select></label>
+      <label>参考价格（元）<input name="price" type="number" min="0.01" max="999999999999.99" step="0.01" required th:value="${car?.price}"></label>
+      <label>动力类型<select name="powerType">
+        <option value="GASOLINE" th:selected="${car?.powerType == 'GASOLINE'}">燃油</option>
+        <option value="HYBRID" th:selected="${car?.powerType == 'HYBRID'}">混合动力</option>
+        <option value="ELECTRIC" th:selected="${car?.powerType == 'ELECTRIC'}">纯电</option>
+      </select></label>
+      <label>排序<input name="sortOrder" type="number" min="0" required th:value="${car?.sortOrder ?: 0}"></label>
+      <label class="check"><input type="checkbox" name="recommended" value="true" th:checked="${car?.recommended}">首页推荐</label>
+      <label class="wide">车型简介<textarea name="summary" maxlength="255" th:text="${car?.summary}"></textarea></label>
+      <label class="wide">详细介绍<textarea name="description" maxlength="10000" rows="4" th:text="${car?.description}"></textarea></label>
+      <h2 class="wide">性能参数 <small>未知项留空</small></h2>
+      <label>最大功率（PS）<input name="maxPowerPs" type="number" min="1" step="1" th:value="${car?.maxPowerPs}"></label>
+      <label>最大功率（kW）<input name="maxPowerKw" type="number" min="1" step="1" th:value="${car?.maxPowerKw}"></label>
+      <label>最大扭矩（N·m）<input name="maxTorqueNm" type="number" min="1" step="1" th:value="${car?.maxTorqueNm}"></label>
+      <label>最高时速（km/h）<input name="topSpeedKmh" type="number" min="1" step="1" th:value="${car?.topSpeedKmh}"></label>
+      <label>座位数<input name="seats" type="number" min="1" step="1" th:value="${car?.seats}"></label>
+      <label>零百加速（秒）<input name="acceleration0100" type="number" min="0.1" max="999.9" step="0.1" th:value="${car?.acceleration0100}"></label>
+      <label>驱动形式<input name="driveType" maxlength="30" th:value="${car?.driveType}"></label>
+      <div class="actions wide"><button th:text="${car == null ? '创建草稿' : '保存车型'}"></button>
+        <a class="link" th:href="@{/admin/cars}">返回列表</a>
+      </div>
+    </form>
+    <th:block th:if="${car}">
+      <section class="panel" id="images">
+        <h2>图片管理</h2>
+        <p>首张图片自动成为封面。官方公开素材未获商用授权。</p>
+        <details open><summary>上传图片</summary>
+          <form th:replace="~{admin/car :: imageForm(${car},null)}"></form>
+        </details>
+        <details th:each="img : ${detail.images}">
+          <summary><img class="thumb" th:src="@{'/' + ${img.imagePath}}" th:alt="${img.altText}">
+            <span th:text="|${img.sortOrder} · ${img.altText ?: img.viewType}|"></span>
+            <strong th:if="${img.imagePath == car.coverImage}">封面</strong>
+          </summary>
+          <form th:replace="~{admin/car :: imageForm(${car},${img})}"></form>
+          <form method="post" th:action="@{/admin/cars/{id}/images/{image}/delete(id=${car.id},image=${img.id})}">
+            <input th:replace="~{admin/layout :: csrf}">
+      <input type="hidden" name="version" th:value="${car.version}">
+            <button class="danger" data-confirm="确认从画廊移除此图？">删除图片</button>
+          </form>
+        </details>
+      </section>
+      <section class="panel" id="specs">
+        <h2>扩展规格</h2>
+        <details><summary>新增规格</summary>
+          <form th:replace="~{admin/car :: specForm(${car},null)}"></form>
+        </details>
+        <details th:each="spec : ${detail.specs}">
+          <summary th:text="|${spec.specLabel} · ${spec.specValue} ${spec.unit ?: ''}|"></summary>
+          <form th:replace="~{admin/car :: specForm(${car},${spec})}"></form>
+          <form method="post" th:action="@{/admin/cars/{id}/specs/{spec}/delete(id=${car.id},spec=${spec.id})}">
+            <input th:replace="~{admin/layout :: csrf}">
+      <input type="hidden" name="version" th:value="${car.version}">
+            <button class="danger" data-confirm="确认删除规格？">删除规格</button>
+          </form>
+        </details>
+      </section>
+    </th:block>
+  </section>
+</main>
+  <form th:fragment="imageForm(car,img)" class="editor" method="post" enctype="multipart/form-data"
+        th:action="${img == null} ? @{/admin/cars/{id}/images(id=${car.id})} : @{/admin/cars/{id}/images/{image}(id=${car.id},image=${img.id})}">
+    <input th:replace="~{admin/layout :: csrf}">
+      <input type="hidden" name="version" th:value="${car.version}">
+    <label th:if="${img == null}">图片（PNG / JPEG，≤ 5 MB）
+      <input type="file" required name="file" accept="image/png,image/jpeg"><img class="thumb" hidden alt="预览">
+    </label>
+    <label>替代文本<input name="altText" maxlength="100" th:value="${img?.altText}"></label>
+    <label>视角<select name="viewType" required><option value="FRONT" th:selected="${img?.viewType == 'FRONT'}">前视</option><option value="SIDE" th:selected="${img?.viewType == 'SIDE'}">侧视</option><option value="REAR" th:selected="${img?.viewType == 'REAR'}">后视</option><option value="INTERIOR" th:selected="${img?.viewType == 'INTERIOR'}">内饰</option><option value="DETAIL" th:selected="${img?.viewType == 'DETAIL'}">细节</option><option value="COVER" th:selected="${img?.viewType == 'COVER'}">封面</option></select></label>
+    <label>来源类别<select name="sourceType" required><option value="SELF_CREATED" th:selected="${img?.sourceType == 'SELF_CREATED'}">自制</option><option value="AI_GENERATED" th:selected="${img?.sourceType == 'AI_GENERATED'}">AI 生成</option><option value="OFFICIAL_MEDIA" th:selected="${img?.sourceType == 'OFFICIAL_MEDIA'}">官方媒体</option><option value="OFFICIAL_WEBSITE" th:selected="${img?.sourceType == 'OFFICIAL_WEBSITE'}">官方网站</option><option value="OFFICIAL_NEWS" th:selected="${img?.sourceType == 'OFFICIAL_NEWS'}">官方新闻</option><option value="LICENSED_THIRD_PARTY" th:selected="${img?.sourceType == 'LICENSED_THIRD_PARTY'}">第三方素材</option><option value="WIKIMEDIA" th:selected="${img?.sourceType == 'WIKIMEDIA'}">Wikimedia</option></select></label>
+    <label>来源页面<input name="sourceUrl" type="url" maxlength="500" th:value="${img?.sourceUrl}"></label>
+    <label>作者<input name="author" maxlength="100" th:value="${img?.author}"></label>
+    <label>许可类型<input name="license" required maxlength="100" th:value="${img?.license == null ? '' : #strings.replace(img.license, '课程教学演示用；', '')}"></label>
+    <label>排序<input name="sortOrder" type="number" min="0" required th:value="${img?.sortOrder ?: 0}"></label>
+    <label class="check"><input type="checkbox" name="cover" value="true" th:checked="${img != null and img.imagePath == car.coverImage}">设为封面</label>
+    <div class="wide"><button th:text="${img == null ? '上传图片' : '保存图片资料'}"></button></div>
+  </form>
+  <form th:fragment="specForm(car,spec)" class="editor" method="post"
+        th:action="${spec == null} ? @{/admin/cars/{id}/specs(id=${car.id})} : @{/admin/cars/{id}/specs/{spec}(id=${car.id},spec=${spec.id})}">
+    <input th:replace="~{admin/layout :: csrf}">
+      <input type="hidden" name="version" th:value="${car.version}">
+    <label>规格组<input name="groupName" required maxlength="40" th:value="${spec?.groupName}"></label>
+    <label>规格键<input name="specKey" required maxlength="50" pattern="[A-Z0-9_]+" th:readonly="${spec != null}" placeholder="ENGINE" th:value="${spec?.specKey}"></label>
+    <label>名称<input name="specLabel" required maxlength="60" placeholder="发动机" th:value="${spec?.specLabel}"></label>
+    <label>规格值<input name="specValue" required maxlength="100" th:value="${spec?.specValue}"></label>
+    <label>单位<input name="unit" maxlength="20" th:value="${spec?.unit}"></label>
+    <label>备注<input name="remarks" maxlength="200" th:value="${spec?.remarks}"></label>
+    <label>排序<input name="sortOrder" type="number" min="0" required th:value="${spec?.sortOrder ?: 0}"></label>
+    <div class="wide"><button>保存规格</button></div>
+  </form>
+</html>

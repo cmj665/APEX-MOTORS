@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('操作提示',~{::main})}">
+<main>
+  <div class="panel">
+    <p class="error" role="alert" th:text="${error}"></p>
+    <button type="button" id="back">返回上一页</button>
+  </div>
+</main>
+</html>

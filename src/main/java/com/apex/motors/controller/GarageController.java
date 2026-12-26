@@ -18,8 +18,10 @@ public class GarageController {
     }
 
     @GetMapping
-    public String page(@SessionAttribute Identity identity, Model model) {
-        model.addAttribute("garage", garage.garage(identity.id()));
+    public String page(@RequestParam(defaultValue="1") int page, @SessionAttribute Identity identity, Model model) {
+        var view = garage.garage(page, identity.id());
+        model.addAttribute("garage", view);
+        model.addAttribute("pagination", view.pagination());
         return "garage";
     }
 

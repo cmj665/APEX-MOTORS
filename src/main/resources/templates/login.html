@@ -5,7 +5,9 @@
 <header th:replace="~{fragments/common :: header}"></header>
 <main class="wrap">
   <section class="login-layout">
-    <img class="art" th:src="@{/images/cars/porsche/911-gt3-rs/cover.jpg}" alt="Porsche 911 GT3 RS">
+    <div class="login-image">
+      <img th:src="@{/images/cars/bugatti/chiron-super-sport/detail-1.jpg}" alt="布加迪 Chiron Super Sport 与其他布加迪车型合照">
+    </div>
     <form class="panel" method="post" th:action="${register} ? @{/register} : (${admin} ? @{/admin/login} : @{/login})">
       <h1 th:text="${register} ? '用户注册' : (${admin} ? '管理登录' : '用户登录')"></h1>
       <p role="status" th:if="${message}" th:text="${message}"></p>
@@ -26,7 +28,7 @@
       </label>
       <p role="alert" class="danger" th:if="${error}" th:text="${error}"></p>
       <div class="summary">
-        <button th:text="${register} ? '注册' : '登录'"></button>
+        <button class="link" type="submit" th:text="${register} ? '注册' : '登录'"></button>
         <a class="link" th:if="${register}" th:href="@{/login(carId=${carId},drive=${drive ? true : null})}">已有账号，去登录</a>
         <a class="link" th:if="${!register and !admin}" th:href="@{/register(carId=${carId},drive=${drive ? true : null})}">注册账号</a>
         <a class="link" th:if="${admin}" th:href="@{/login}">用户登录</a>

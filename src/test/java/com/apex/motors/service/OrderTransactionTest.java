@@ -79,6 +79,6 @@ class OrderTransactionTest {
         db.update("UPDATE car SET price=price+1 WHERE id=1");
         assertThatThrownBy(() -> service.create(id, confirmation, form(confirmation.token()))).hasMessageContaining("变化");
         assertThat(garage.items(id)).hasSize(2);
-        assertThat(orders.history(id, null)).isEmpty();
+        assertThat(orders.history(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 12), id, null).getRecords()).isEmpty();
     }
 }

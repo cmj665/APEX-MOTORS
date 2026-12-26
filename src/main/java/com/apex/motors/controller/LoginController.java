@@ -1,7 +1,6 @@
 package com.apex.motors.controller;
 
 import com.apex.motors.dto.LoginForm;
-import com.apex.motors.service.CompareService;
 import com.apex.motors.service.impl.LoginService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
@@ -13,11 +12,9 @@ import java.util.UUID;
 @Controller
 public class LoginController {
     private final LoginService service;
-    private final CompareService compare;
 
-    public LoginController(LoginService service, CompareService compare) {
+    public LoginController(LoginService service) {
         this.service = service;
-        this.compare = compare;
     }
 
     @GetMapping({"/login", "/admin/login"})
@@ -45,11 +42,10 @@ public class LoginController {
         request.changeSessionId();
         var session = request.getSession();
         session.removeAttribute("confirmation");
-        if (session.getAttribute("identity") != null) compare.clear();
         session.setAttribute("identity", identity.get());
         session.setAttribute("csrf", UUID.randomUUID().toString());
         if (admin) return "redirect:/admin";
-        if (drive && carId != null && carId > 0) return "redirect:/test-drive?carId=" + carId;
+        if (drive) return carId != null && carId > 0 ? "redirect:/test-drive?carId=" + carId : "redirect:/test-drive";
         return carId != null && carId > 0 ? "redirect:/cars/" + carId : "redirect:/garage";
     }
 
@@ -81,12 +77,7 @@ public class LoginController {
         return "redirect:/login";
     }
 
-    @GetMapping("/admin")
-    public String admin() {
-        return "admin";
-    }
-
-    @PostMapping("/logout")
+    @PostMapping({"/logout", "/admin/logout"})
     public String logout(HttpServletRequest request) {
         request.getSession().invalidate();
         return "redirect:/";

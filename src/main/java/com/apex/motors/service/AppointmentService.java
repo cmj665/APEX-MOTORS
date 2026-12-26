@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.*;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
 import java.util.UUID;
 import static org.springframework.http.HttpStatus.*;
@@ -39,14 +40,20 @@ public class AppointmentService {
         return LocalDateTime.now(clock).truncatedTo(ChronoUnit.MINUTES).plusMinutes(1);
     }
 
+    public List<CarMapper.DriveOption> driveOptions(Identity identity) {
+        requireCustomer(identity);
+        return cars.driveOptions();
+    }
+
     public CarView vehicle(Identity identity, long carId) {
         requireCustomer(identity);
         return catalog.cards(List.of(visible(carId))).getFirst();
     }
 
-    public List<AppointmentView> history(Identity identity) {
+    public Page<AppointmentView> history(int page, Identity identity) {
         requireCustomer(identity);
-        return appointments.history(identity.id());
+        if (page < 1) throw new IllegalArgumentException();
+        return appointments.history(new Page<>(page, 12), identity.id());
     }
 
     @Transactional

@@ -1,13 +1,16 @@
 <!doctype html><html lang="zh-CN"><head th:fragment="head(title)">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title th:text="${title}"></title>
-<link rel="stylesheet" th:href="@{/demo/style.css}">
+<link rel="icon" th:href="@{/favicon.ico}">
+<link rel="stylesheet" th:href="@{/store.css}">
+<link rel="icon" th:href="@{/favicon.ico}">
 <link rel="stylesheet" th:href="@{/cars.css}">
 <script defer th:src="@{/cars.js}"></script></head><body>
 <header th:fragment="header"><a class="logo" th:href="@{/}">APEX<span> MOTORS</span></a><nav><a th:href="@{/}">首页</a><a th:href="@{/cars}">探索车型</a><a th:href="@{/brands}">品牌展厅</a></nav>
 <div class="tools">
+<a th:if="${session.identity == null or !session.identity.admin()}" th:href="@{/test-drive}">预约试驾</a>
 <a th:if="${session.identity == null or !session.identity.admin()}" th:href="@{/compare}">车型对比</a>
 <a th:if="${session.identity == null or !session.identity.admin()}" th:href="@{/cart}">购车清单</a>
 <a th:if="${session.identity == null or !session.identity.admin()}" th:href="@{/garage}">我的车库</a>
 <a th:if="${session.identity != null and session.identity.admin()}" th:href="@{/admin}">管理后台</a>
 <a th:unless="${session.identity}" th:href="@{/login}">登录</a><form th:if="${session.identity}" method="post" th:action="@{/logout}"><input type="hidden" name="csrf" th:value="${session.csrf}"><button>退出</button></form></div></header>
-<footer th:fragment="footer">APEX MOTORS · 课程演示 · 价格与库存均为演示数据</footer></body></html>
+<footer th:fragment="footer">APEX MOTORS</footer></body></html>

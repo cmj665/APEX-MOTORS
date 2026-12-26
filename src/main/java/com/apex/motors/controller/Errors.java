@@ -32,10 +32,9 @@ public class Errors {
         // Keep connection details on the server, away from the public error page.
         Throwable cause = error.getMostSpecificCause();
         if (cause instanceof SQLException sql) {
-            log.error("数据库访问失败 SQLState={} code={} reason={}",
-                    sql.getSQLState(), sql.getErrorCode(), sql.getMessage());
+            log.error("数据库访问失败 SQLState={} code={}", sql.getSQLState(), sql.getErrorCode());
         } else {
-            log.error("数据库访问失败 {}: {}", cause.getClass().getSimpleName(), cause.getMessage());
+            log.error("数据库访问失败 {}", cause.getClass().getSimpleName());
         }
         model.addAttribute("message", "数据库暂不可用");
         return "problem";

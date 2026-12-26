@@ -6,12 +6,8 @@ import java.math.BigDecimal;
 public interface StockMapper {
     record Vehicle(long id, String sku, String brand, String name, String cover, BigDecimal price, int stock) {}
 
-    @Select("""
-        SELECT c.id,c.sku,b.name AS brand,c.name AS car_name,c.cover_image,c.price,c.stock
-        FROM car c JOIN brand b ON b.id=c.brand_id AND b.status='ENABLED'
-        JOIN category k ON k.id=c.category_id AND k.level=2
-        WHERE c.id=#{id} AND c.status='ON_SALE' FOR UPDATE OF c
-        """)
+    @Select("SELECT c.id,c.sku,b.name AS brand,c.name AS car_name,c.cover_image,c.price,c.stock "
+        + CarMapper.AVAILABLE + " AND c.id=#{id} FOR UPDATE OF c")
     Vehicle lockVisible(long id);
 
     @Update("""
@@ -24,8 +20,9 @@ public interface StockMapper {
     int restore(@Param("id") long id, @Param("quantity") int quantity);
 
     @Insert("""
-        INSERT INTO stock_log(car_id,change_qty,change_type,ref_order_no)
-        VALUES(#{id},#{change},#{type},#{number})
+        INSERT INTO stock_log(car_id,change_qty,change_type,ref_order_no,stock_before,stock_after,operator_id)
+        SELECT c.id,#{change},#{type},#{number},c.stock-#{change},c.stock,o.user_id
+        FROM car c LEFT JOIN sales_order o ON o.order_no=#{number} WHERE c.id=#{id}
         """)
     void log(@Param("id") long id, @Param("change") int change, @Param("type") String type,
              @Param("number") String number);

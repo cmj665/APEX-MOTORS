@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('试驾预约',~{::main})}">
+<main>
+  <section class="panel">
+    <form id="filters" class="fields" method="get">
+      <input name="q" maxlength="100" placeholder="预约号、用户或车型" th:value="${filter.q}">
+      <select name="status"><option value="">全部状态</option><option value="PENDING_REVIEW" th:selected="${filter.status == 'PENDING_REVIEW'}">待审核</option><option value="CONFIRMED" th:selected="${filter.status == 'CONFIRMED'}">已确认</option><option value="REJECTED" th:selected="${filter.status == 'REJECTED'}">已拒绝</option><option value="CANCELLED" th:selected="${filter.status == 'CANCELLED'}">已取消</option></select>
+      <th:block th:replace="~{admin/layout :: dates}"></th:block><button>查询</button>
+    </form>
+    <table><thead><tr><th>预约号</th><th>用户</th><th>车型</th><th>预约时间</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody><tr th:each="a : ${page.records}">
+        <td th:text="${a.number}"></td><td th:text="${a.username}"></td><td th:text="${a.car}"></td>
+        <td th:text="${#temporals.format(a.time,'yyyy-MM-dd HH:mm')}"></td><td th:text="${a.label()}"></td>
+        <td><a class="link" th:href="@{/admin/appointments/{no}(no=${a.number})}">详情</a></td>
+      </tr></tbody>
+    </table>
+    <div th:replace="~{admin/layout :: pagination}"></div>
+  </section>
+</main>
+</html>

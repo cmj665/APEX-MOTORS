@@ -26,12 +26,17 @@
       <option value="HYBRID" th:selected="${query.powerType == 'HYBRID'}">混合动力</option>
       <option value="ELECTRIC" th:selected="${query.powerType == 'ELECTRIC'}">纯电</option>
     </select></label>
+    <label>车身类型<select name="bodyType">
+      <option value="">全部车身</option>
+      <option th:each="type : ${catalog.bodyTypes}" th:value="${type}" th:selected="${type == query.bodyType}" th:text="${type}"></option>
+    </select></label>
     <label>最低价（元）<input name="minPrice" type="number" min="0" step="0.01" th:value="${query.minPrice}"></label>
     <label>最高价（元）<input name="maxPrice" type="number" min="0" step="0.01" th:value="${query.maxPrice}"></label>
     <label>排序<select name="sort">
       <option value="default">推荐排序</option>
       <option value="priceAsc" th:selected="${query.sort == 'priceAsc'}">价格从低到高</option>
       <option value="priceDesc" th:selected="${query.sort == 'priceDesc'}">价格从高到低</option>
+      <option value="newest" th:selected="${query.sort == 'newest'}">最近录入</option>
       <option value="power" th:selected="${query.sort == 'power'}">功率从高到低</option>
       <option value="speed" th:selected="${query.sort == 'speed'}">极速从高到低</option>
     </select></label>

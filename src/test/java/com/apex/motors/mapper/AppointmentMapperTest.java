@@ -31,13 +31,13 @@ class AppointmentMapperTest {
         assertThat(appointments.duplicate(booking)).isFalse();
         appointments.insert(booking);
         assertThat(appointments.duplicate(booking)).isTrue();
-        var row = appointments.history(user.id).getFirst();
+        var row = appointments.history(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 12), user.id).getRecords().getFirst();
         assertThat(row.carName()).isEqualTo("SF90 Stradale");
         assertThat(row.appointmentTime()).isEqualTo(time);
         assertThat(row.contactName()).isEqualTo("张三");
         assertThat(row.contactPhone()).isEqualTo("13800000000");
         assertThat(row.storeName()).isEqualTo("上海展厅");
-        assertThat(appointments.history(0)).isEmpty();
+        assertThat(appointments.history(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 12), 0).getRecords()).isEmpty();
         assertThat(appointments.cancel(0, number)).isZero();
         assertThat(appointments.cancel(user.id, number)).isOne();
         assertThat(appointments.cancel(user.id, number)).isZero();

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('库存流水',~{::main})}">
+<main>
+  <section class="panel">
+    <form class="fields" id="filters" method="get">
+      <input name="q" maxlength="100" th:value="${filter.q}" placeholder="车型、订单号或操作人">
+      <input type="number" name="carId" min="1" th:value="${filter.carId}" placeholder="车型 ID">
+      <button>查询</button>
+    </form>
+    <table><thead><tr><th>车型</th><th>变动前</th><th>增减</th><th>变动后</th><th>类型</th><th>原因或订单</th><th>操作人</th><th>时间</th></tr></thead>
+      <tbody><tr th:each="log : ${page.records}">
+        <td th:text="${log.car}"></td><td th:text="${log.beforeQty ?: '—'}"></td>
+        <td th:text="${log.changeQty}"></td><td th:text="${log.afterQty ?: '—'}"></td>
+        <td th:text="${log.changeType}"></td><td th:text="${log.reason ?: log.number}"></td>
+        <td th:text="${log.operator ?: '—'}"></td><td th:text="${#temporals.format(log.time,'yyyy-MM-dd HH:mm')}"></td>
+      </tr></tbody>
+    </table>
+    <div th:replace="~{admin/layout :: pagination}"></div>
+  </section>
+</main>
+</html>

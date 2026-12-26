@@ -17,7 +17,9 @@ public class CartController {
 
     @GetMapping
     public String page(@SessionAttribute Identity identity, Model model) {
-        model.addAttribute("cart", cart.view(identity.id()));
+        var view = cart.view(identity.id());
+        model.addAttribute("cart", view);
+        model.addAttribute("eligible", view.eligible());
         return "cart";
     }
 

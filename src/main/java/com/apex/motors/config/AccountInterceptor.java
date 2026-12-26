@@ -58,9 +58,9 @@ public class AccountInterceptor implements HandlerInterceptor {
             if (identity == null) {
                 String loginPath = admin ? "/admin/login" : "/login";
                 String carId = request.getParameter("carId");
-                if (path.equals("/test-drive") && request.getMethod().equals("GET")
-                        && carId != null && carId.matches("[1-9][0-9]{0,18}")) {
-                    loginPath += "?carId=" + carId + "&drive=true";
+                if (path.equals("/test-drive") && request.getMethod().equals("GET")) {
+                    loginPath += carId != null && carId.matches("[1-9][0-9]{0,18}")
+                        ? "?carId=" + carId + "&drive=true" : "?drive=true";
                 }
                 response.sendRedirect(request.getContextPath() + loginPath);
                 return false;

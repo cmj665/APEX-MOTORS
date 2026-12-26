@@ -24,15 +24,24 @@ def products(browser, base, client, env, directory):
         return re.findall(r'class="card" href="/cars/(\d+)"', page)
 
     for order, field in [("default", "sort_order"), ("priceAsc", "price"),
-                         ("priceDesc", "price DESC"), ("power", "max_power_ps DESC"),
-                         ("speed", "top_speed_kmh DESC")]:
-        expected = [row[0] for row in sql(f"SELECT id FROM car ORDER BY {field},id")]
+                         ("priceDesc", "price DESC"), ("power", """COALESCE(max_power_ps,max_power_kw/0.73549875,
+                            (SELECT REPLACE(spec_value,',','') * IF(UPPER(unit)='HP',0.745699872/0.73549875,1)
+                             FROM car_spec WHERE car_id=car.id AND spec_key='POWER_ORIGINAL')) DESC"""),
+                         ("speed", "top_speed_kmh DESC"), ("newest", "created_at DESC")]:
+        expected = [row[0] for row in sql(f"SELECT id FROM car ORDER BY {field},id " + ("DESC" if order == "newest" else "ASC"))]
         actual = []
         for page in range(1, 5):
-            actual.extend(ids(get(f"/cars?sort={order}&page={page}")))
-        assert expected == actual and len(actual) == 21, (order, actual)
-    print("PASS: 5 sorts, 21 cars across 4 pages", flush=True)
-    path = "/cars?q=法拉利&brandId=1&parentId=1&categoryId=9&powerType=HYBRID&minPrice=3100000&maxPrice=5200000&sort=priceAsc&size=1"
+            actual.extend(ids(get(f"/cars?sort={order}&size=6&page={page}")))
+        assert expected == actual and len(actual) == 24, (order, actual)
+    print("PASS: 6 sorts, 24 cars across 4 pages", flush=True)
+    assert len(ids(get("/cars"))) == 12
+    assert "1000 cv" in get("/cars?q=SF90")
+    assert ids(get("/cars?sort=power"))[0] == "19"
+    assert ids(get("/cars?bodyType=SUV&brandId=2")) == ["7"]
+    assert ids(get("/cars?bodyType=轿车")) == ["17"]
+    assert ids(get("/cars?bodyType=敞篷跑车")) == ["20"]
+    assert "建议零售价" not in get("/cars/22") and "折算" not in get("/cars/22")
+    path = "/cars?q=法拉利&brandId=1&parentId=1&categoryId=9&powerType=HYBRID&minPrice=2988000&maxPrice=4988000&sort=priceAsc&size=1"
     first = get(path)
     assert ids(first) == ["2"]
     second = re.search(r'href="([^"]+)">下一页', first)[1]
@@ -64,15 +73,16 @@ def products(browser, base, client, env, directory):
         for label, value in sql(f"SELECT spec_label,spec_value FROM car_spec WHERE car_id={car}"):
             assert f"<dt>{label}</dt>" in html and f"<span>{value} " in html
         assert car not in ids(html)
-    assert count == 77
+    assert count == 80
     mc20 = get("/cars/8")
     assert "暂无数据" in mc20 and "<2.9" in mc20 and ">325" in mc20
-    print("PASS: 21 details, 77 image responses, 54 specs, NULL and bounds", flush=True)
+    print("PASS: 24 details, 80 image responses, 85 specs, NULL and bounds", flush=True)
     sql("UPDATE car SET stock=0,cover_image='images/cars/missing.jpg' WHERE id=21")
     assert "售罄" in get("/cars/21")
     assert "missing.jpg" in get("/cars/21")
     if (Path("tests") / "product_browser.js").exists():
         subprocess.run(["node", "tests/product_browser.js", base, str(directory)], check=True, timeout=60)
+    sql("UPDATE car SET stock=3,cover_image=(SELECT image_path FROM car_image WHERE car_id=21 AND sort_order=0) WHERE id=21")
 
 
 if __name__ == "__main__":

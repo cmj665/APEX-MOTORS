@@ -8,6 +8,40 @@ document.querySelectorAll("img.art").forEach(image => {
 });
 
 const mainPhoto = document.querySelector("#mainPhoto");
+document.querySelectorAll("form[data-compare-full]").forEach(form => {
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    form.querySelector("[role=alert]").hidden = false;
+  });
+});
+
+const selection = document.getElementById("checkout-selection");
+if (selection) {
+  const all = document.getElementById("select-all");
+  const items = [...document.querySelectorAll("input[name=itemIds]:enabled")];
+  const submit = document.querySelector("button[form=checkout-selection]");
+  const money = new Intl.NumberFormat("zh-CN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const unchecked = new Set((sessionStorage.getItem("cart-unchecked") || "").split(","));
+  items.forEach(item => { item.checked = !unchecked.has(item.value); });
+  function updateSelection() {
+    const checked = items.filter(item => item.checked);
+    sessionStorage.setItem("cart-unchecked", items.filter(item => !item.checked).map(item => item.value).join(","));
+    const cents = checked.reduce((sum, item) => sum + Math.round(Number(item.dataset.subtotal) * 100), 0);
+    document.getElementById("selected-count").textContent = checked.length;
+    document.getElementById("selected-total").textContent = money.format(cents / 100);
+    all.checked = checked.length > 0 && checked.length === items.length;
+    all.indeterminate = checked.length > 0 && checked.length < items.length;
+    all.disabled = items.length === 0;
+    submit.disabled = checked.length === 0;
+  }
+  all.addEventListener("change", () => {
+    items.forEach(item => { item.checked = all.checked; });
+    updateSelection();
+  });
+  items.forEach(item => item.addEventListener("change", updateSelection));
+  window.addEventListener("pageshow", updateSelection);
+  updateSelection();
+}
 document.querySelectorAll(".thumbs button").forEach(button => {
   button.addEventListener("click", () => {
     const image = button.querySelector("img");

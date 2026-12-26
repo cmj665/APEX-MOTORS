@@ -37,10 +37,10 @@ class FavoriteMapperTest {
         assertThat(users.active(user.id)).isEqualTo(new Identity(user.id, "CUSTOMER"));
         favorites.add(user.id, 1);
         favorites.add(user.id, 1);
-        assertThat(favorites.visibleCars(user.id)).extracting(car -> car.id).containsExactly(1L);
+        assertThat(favorites.visibleCars(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 12), user.id).getRecords()).extracting(car -> car.id).containsExactly(1L);
         assertThat(favorites.remove(0, 1)).isZero();
         assertThat(favorites.contains(user.id, 1)).isTrue();
         assertThat(favorites.remove(user.id, 1)).isOne();
-        assertThat(favorites.visibleCars(user.id)).isEmpty();
+        assertThat(favorites.visibleCars(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 12), user.id).getRecords()).isEmpty();
     }
 }

@@ -9,9 +9,11 @@
       <button th:disabled="${car.stock == 0}">加入购车清单</button>
     </form>
     <form method="post" th:with="chosen=${selected.contains(car.id)}"
+          th:attr="data-compare-full=${!chosen and selected.size() >= 3 ? 'true' : null}"
           th:action="${chosen} ? @{/compare/{id}/remove(id=${car.id})} : @{/compare/add/{id}(id=${car.id})}">
       <input type="hidden" name="csrf" th:value="${session.csrf}">
       <button class="secondary" th:text="${chosen} ? '移出对比' : '加入对比'"></button>
+      <p class="compare-notice" role="alert" hidden>最多对比 3 款车型，请先移除一款</p>
     </form>
   </th:block>
 </th:block>

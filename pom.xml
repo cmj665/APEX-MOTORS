@@ -19,7 +19,6 @@
   <build>
     <resources>
       <resource><directory>src/main/resources</directory><excludes><exclude>**/*.zip</exclude></excludes></resource>
-      <resource><directory>apex-prototype</directory><targetPath>static/demo</targetPath><includes><include>index.html</include><include>style.css</include><include>js/*.js</include></includes></resource>
     </resources>
     <plugins><plugin><groupId>org.springframework.boot</groupId><artifactId>spring-boot-maven-plugin</artifactId></plugin></plugins>
   </build>

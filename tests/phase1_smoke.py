@@ -18,7 +18,7 @@ def free_port():
         return listener.getsockname()[1]
 
 
-def verify(directory, seed_test=None, product_test=None):
+def verify(directory, seed_test=None, product_test=None, restart_test=None):
     password = secrets.token_hex(32)
     db_port = free_port()
     data = directory / "database"
@@ -46,6 +46,8 @@ def verify(directory, seed_test=None, product_test=None):
             if seed_test:
                 seed_test(client, env)
                 verify_app(directory, db_port, password, product_test, client, env)
+                if restart_test:
+                    verify_app(directory, db_port, password, restart_test, client, env)
                 return
             for name in ["01_create_database", "02_create_tables", "04_seed_categories", "phase1_home"]:
                 sql = Path("sql", name + ".sql").read_bytes().replace(b"apex_motors", b"apex_motors_test")
@@ -82,17 +84,18 @@ def verify_app(directory, db_port, password, product_test=None, client=None, db_
                     time.sleep(.4)
             else:
                 raise RuntimeError("Spring startup timed out")
-            cards = lambda html: re.findall(r'<h3>([^<]+)</h3>', html)
+            assert "上新车辆" in first
+            cards = lambda html: re.findall(r'<h3><a [^>]+>([^<]+)</a></h3>', html.split("上新车辆")[0])
             print("first",cards(first),flush=True)
-            assert cards(first) == ["SF90 Stradale","Revuelto","MC20","750S","911 GT3 RS","Tourbillon"]
+            assert cards(first) == ["SF90 Stradale","Revuelto","MC20","750S"]
             second = browser.open(base + "/?page=2").read().decode()
-            assert len(cards(second)) == 6 and not set(cards(first)).intersection(cards(second))
-            assert len(cards(browser.open(base + "/?page=4").read().decode())) == 3
+            assert len(cards(second)) == 4 and not set(cards(first)).intersection(cards(second))
+            assert len(cards(browser.open(base + "/?page=4").read().decode())) == 4
             for src in re.findall(r'<img[^>]+src="([^"]+)"', first):
                 assert browser.open(base + src).read() == (Path("src/main/resources/static") / src.lstrip("/")).read_bytes()
             login = browser.open(base + "/admin")
             print("protected redirect", login.url,flush=True)
-            assert login.url.endswith("/login") and b'csrf' in login.read()
+            assert login.url.endswith("/admin/login") and b'csrf' in login.read()
             for path, body, status in [("/?page=0",None,400),("/?page=x",None,400),("/login",b"",403)]:
                 try:
                     browser.open(base + path, data=body)
@@ -100,7 +103,7 @@ def verify_app(directory, db_port, password, product_test=None, client=None, db_
                     assert error.code == status
                 else:
                     raise AssertionError(path)
-            print("PASS: SSR, six featured cars, 6/6/3 cards on pages 1/2/4, seven original image responses, login redirect, validation and CSRF")
+            print("PASS: SSR, four featured cars per page, recent arrivals, original image responses, login redirect, validation and CSRF")
             if product_test:
                 product_test(browser, base, client, db_env, directory)
         except Exception:

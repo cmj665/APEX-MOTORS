@@ -3,6 +3,7 @@ package com.apex.motors.mapper;
 import com.apex.motors.entity.*;
 import org.apache.ibatis.annotations.*;
 import java.time.LocalDateTime;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.List;
 
 public interface OrderMapper {
@@ -25,7 +26,7 @@ public interface OrderMapper {
         ORDER BY created_at DESC, id DESC
         </script>
         """)
-    List<SalesOrder> history(@Param("userId") long userId, @Param("status") String status);
+    Page<SalesOrder> history(Page<SalesOrder> page, @Param("userId") long userId, @Param("status") String status);
 
     @Insert("""
         INSERT INTO sales_order(order_no,user_id,total_amount,contact_name,contact_phone,purchase_note,created_at)

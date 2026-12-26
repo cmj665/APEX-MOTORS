@@ -1,0 +1,5 @@
+<nav class="tabs" th:fragment="pager(path, status)" th:if="${pagination.pages > 1}" aria-label="分页">
+  <a th:if="${pagination.current > 1}" th:href="@{${path}(page=${pagination.current - 1},status=${status})}">上一页</a>
+  <span th:text="|${pagination.current} / ${pagination.pages}|"></span>
+  <a th:if="${pagination.current < pagination.pages}" th:href="@{${path}(page=${pagination.current + 1},status=${status})}">下一页</a>
+</nav>

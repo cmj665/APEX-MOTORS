@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('用户管理',~{::main})}">
+<main>
+  <section class="panel">
+    <form id="filters" method="get"><div th:replace="~{admin/layout :: search('用户名或昵称')}"></div></form>
+    <table><thead><tr><th>ID</th><th>用户名</th><th>昵称</th><th>角色</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+      <tbody><tr th:each="u : ${page.records}">
+        <td th:text="${u.id}"></td><td th:text="${u.usernameLabel()}"></td><td th:text="${u.displayName ?: '—'}"></td>
+        <td th:text="${u.role == 'ADMIN' ? '管理员' : '普通用户'}"></td>
+        <td th:text="${u.status == 'ENABLED' ? '启用' : '禁用'}"></td><td th:text="${#temporals.format(u.createdAt,'yyyy-MM-dd HH:mm')}"></td>
+        <td><a class="link" th:href="@{/admin/users/{id}(id=${u.id})}">详情</a></td>
+      </tr></tbody>
+    </table>
+    <div th:replace="~{admin/layout :: pagination}"></div>
+  </section>
+</main>
+</html>

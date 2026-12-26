@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('用户详情',~{::main})}">
+<main>
+  <section class="panel">
+    <h2 th:text="${user.usernameLabel()}"></h2>
+    <p th:text="|用户 ID ${user.id} · ${user.role} · ${user.status}|"></p>
+    <p th:text="|注册时间 ${#temporals.format(user.createdAt,'yyyy-MM-dd HH:mm')}|"></p>
+    <p th:text="|昵称 ${user.displayName ?: '—'} · 电话 ${user.phone ?: '—'} · 邮箱 ${user.email ?: '—'}|"></p>
+    <div class="actions">
+      <a class="link" th:href="@{/admin/orders(userId=${user.id})}">关联订单</a>
+      <a class="link" th:href="@{/admin/appointments(userId=${user.id})}">关联预约</a>
+      <form th:if="${user.role == 'CUSTOMER'}" method="post" th:action="@{/admin/users/{id}/status(id=${user.id})}">
+        <input th:replace="~{admin/layout :: csrf}">
+        <button name="status" th:value="${user.status == 'ENABLED' ? 'DISABLED' : 'ENABLED'}"
+                th:text="${user.status == 'ENABLED' ? '禁用账号' : '启用账号'}" data-confirm="确认更改该用户状态？"></button>
+      </form>
+    </div>
+  </section>
+</main>
+</html>

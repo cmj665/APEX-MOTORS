@@ -16,7 +16,8 @@ public class WebConfig implements WebMvcConfigurer {
         return plugin;
     }
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler("/src/main/resources/static/images/**").addResourceLocations("classpath:/static/images/");
+        registry.addResourceHandler("/uploads/**").addResourceLocations(
+            java.nio.file.Path.of("uploads").toAbsolutePath().toUri().toString().replaceAll("/?$", "/"));
     }
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(accounts);

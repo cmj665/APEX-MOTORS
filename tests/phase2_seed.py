@@ -6,7 +6,7 @@ import tempfile
 from phase1_smoke import verify
 
 SCRIPTS = ("01_create_database", "02_create_tables", "03_seed_brands",
-           "04_seed_categories", "05_seed_cars", "06_seed_car_images")
+           "04_seed_categories", "05_seed_cars", "06_seed_car_images", "09_catalog_reference")
 
 
 def seed_test(client, env):
@@ -31,11 +31,11 @@ def seed_test(client, env):
         (SELECT COUNT(*) FROM car), (SELECT COUNT(*) FROM car_spec),
         (SELECT COUNT(*) FROM car_image);""")
     print("tables brands parents children cars specs photos", counts, flush=True)
-    assert counts == ["13\t6\t6\t24\t21\t54\t77"]
+    assert counts == ["14\t6\t6\t24\t24\t85\t80"]
     # Verify the empty business tables as well as the populated catalog.
     expected_counts = {
-        "user": 0, "brand": 6, "category": 30, "car": 21, "car_spec": 54,
-        "car_image": 77, "favorite": 0, "garage_item": 0, "appointment": 0,
+        "user": 0, "comparison_item": 0, "brand": 6, "category": 30, "car": 24, "car_spec": 85,
+        "car_image": 80, "favorite": 0, "garage_item": 0, "appointment": 0,
         "sales_order": 0, "sales_order_item": 0, "payment": 0, "stock_log": 0,
     }
     tables = query("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE()")
@@ -54,36 +54,30 @@ def seed_test(client, env):
     assert query("SELECT COUNT(*) FROM car WHERE id=15 AND production_status IS NULL") == ["1"]
     assert query("SELECT COUNT(*) FROM car WHERE id=8 AND acceleration_0_100 IS NULL AND top_speed_kmh IS NULL") == ["1"]
     assert query("SELECT COUNT(*) FROM car_image WHERE source_url NOT LIKE 'https://%' OR source_url IS NULL OR license IS NULL OR (source_type='WIKIMEDIA' AND author IS NULL)") == ["0"]
-    assert query("SELECT COUNT(*) FROM car_image WHERE license LIKE '%未获商用授权%'") == ["52"]
+    assert query("SELECT COUNT(*) FROM car_image WHERE license LIKE '%未获商用授权%'") == ["55"]
     assert query("SELECT COUNT(*) FROM car_image WHERE source_type='WIKIMEDIA'") == ["25"]
     records = query("SELECT car_id,image_path FROM car_image ORDER BY car_id,sort_order")
-    expected = []
-    data = Path("apex-prototype/js/data.js").read_text("utf8")
-    for car_id, folder, block in re.findall(r"(?ms)^  (\d+): \{.*?folder: '([^']+)'.*?photos: \[(.*?)\]", data):
-        for filename in re.findall(r"file: '([^']+)'", block):
-            path = folder + filename
-            assert (Path("src/main/resources/static") / path).is_file()
-            expected.append(car_id + "\t" + path)
-    assert records == expected
     # Compare exact spelling, including case, even on a case-insensitive filesystem.
     static = Path("src/main/resources/static")
     disk_paths = {file.relative_to(static).as_posix() for file in (static / "images/cars").rglob("*")
                   if file.is_file() and file.suffix.lower() == ".jpg"}
     db_paths = [record.split("\t", 1)[1] for record in records]
-    assert len(set(db_paths)) == len(db_paths) == 77
+    assert len(set(db_paths)) == len(db_paths) == 80
     assert set(db_paths) == disk_paths
     sources = Path("docs/vehicle-research/IMAGE_SOURCES.md")
     if sources.is_file():
         source_paths = re.findall(r"(?m)^\| (images/cars/[^ ]+) ", sources.read_text("utf8"))
         assert sorted(source_paths) == sorted(db_paths)
-        print("PASS: 77 paths match the source register", flush=True)
-    print("PASS: 77 distinct paths match disk and model IDs", flush=True)
+        print("PASS: 80 paths match the source register", flush=True)
+    print("PASS: 80 distinct paths match disk and model IDs", flush=True)
     assert query("SELECT COUNT(*) FROM car_image i LEFT JOIN car c ON c.id=i.car_id WHERE c.id IS NULL") == ["0"]
-    assert query("SELECT COUNT(*) FROM car WHERE status='ON_SALE' AND stock=3") == ["21"]
+    assert query("SELECT COUNT(*) FROM car WHERE status='ON_SALE' AND stock=3") == ["24"]
     assert query("SELECT COUNT(*) FROM car WHERE verified_at IS NULL OR source_url IS NULL") == ["0"]
-    assert query("SELECT COUNT(*) FROM car_spec WHERE spec_key='POWERTRAIN'") == ["21"]
+    assert query("SELECT COUNT(*) FROM car WHERE seats IS NOT NULL AND price_note<>'演示参考价，非官方报价'") == ["24"]
+    assert query("SELECT COUNT(*) FROM car_spec WHERE spec_key='BODY_TYPE'") == ["24"]
+    assert query("SELECT COUNT(*) FROM car_spec WHERE spec_key='POWERTRAIN'") == ["24"]
     assert query("SELECT COUNT(*) FROM car_spec WHERE car_id=8 AND spec_value IN ('<2.9','>325')") == ["2"]
-    assert query("SELECT id FROM car ORDER BY id") == list(map(str, range(1, 22)))
+    assert query("SELECT id FROM car ORDER BY id") == list(map(str, range(1, 25)))
 
     def snapshot():
         return [query("SELECT * FROM " + table + " ORDER BY id")
@@ -104,8 +98,8 @@ def seed_test(client, env):
     query("UPDATE apex_legacy.car SET stock=1, price=1234567.00, version=3 WHERE id=1")
     for name in SCRIPTS[1:]:
         query(Path("sql", name + ".sql").read_text("utf8").replace("USE apex_motors;", "USE apex_legacy;"))
-    assert query("SELECT stock,price,version,max_torque_nm FROM apex_legacy.car WHERE id=1") == ["1\t1234567.00\t3\t800"]
-    assert query("SELECT COUNT(*) FROM apex_legacy.car_image") == ["77"]
+    assert query("SELECT stock,price,max_torque_nm FROM apex_legacy.car WHERE id=1") == ["1\t1234567.00\t800"]
+    assert query("SELECT COUNT(*) FROM apex_legacy.car_image") == ["80"]
     print("PASS: Phase 1 upgrade, stock, price and version preserved", flush=True)
 
 

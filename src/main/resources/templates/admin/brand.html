@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('品牌资料',~{::main})}">
+<main>
+  <form class="panel editor" method="post" enctype="multipart/form-data"
+        th:action="${brand == null} ? @{/admin/brands} : @{/admin/brands/{id}(id=${brand.id})}">
+    <input th:replace="~{admin/layout :: csrf}">
+    <label>品牌编码<input name="code" required maxlength="30" pattern="[a-z0-9_\-]+" th:value="${brand?.code}" th:readonly="${brand != null}"></label>
+    <label>品牌名称<input name="name" required maxlength="50" th:value="${brand?.name}"></label>
+    <label>英文名<input name="nameEn" maxlength="50" th:value="${brand?.nameEn}"></label>
+    <label>所属国家<input name="country" required maxlength="50" th:value="${brand?.country}"></label>
+    <label>展示顺序<input name="sortOrder" type="number" required min="0" th:value="${brand?.sortOrder ?: 0}"></label>
+    <label>品牌图片（PNG / JPEG，≤ 5 MB）
+      <input name="logo" type="file" accept="image/jpeg,image/png">
+      <img class="thumb" th:hidden="${brand?.logoPath == null}" th:src="${brand?.logoPath == null ? null : '/' + brand.logoPath}" alt="品牌预览">
+    </label>
+    <label class="wide">品牌介绍<textarea name="description" maxlength="1000" rows="5" th:text="${brand?.description}"></textarea></label>
+    <div class="actions wide"><button>保存品牌</button><a class="link" th:href="@{/admin/brands}">返回列表</a></div>
+  </form>
+</main>
+</html>

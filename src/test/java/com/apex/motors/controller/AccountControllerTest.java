@@ -25,6 +25,14 @@ class AccountControllerTest {
     @Autowired FavoriteMapper favorites;
 
     @Test
+    void loginShowsChironExteriorAndBrandFooter() throws Exception {
+        mvc.perform(get("/login")).andExpect(status().isOk())
+            .andExpect(content().string(containsString("cars/bugatti/chiron-super-sport/detail-1.jpg")))
+            .andExpect(content().string(containsString("APEX MOTORS")))
+            .andExpect(content().string(not(containsString("课程演示"))));
+    }
+
+    @Test
     void registerCustomerAndLogin() throws Exception {
         var session = new MockHttpSession();
         mvc.perform(get("/register").session(session)).andExpect(content().string(containsString("确认密码")));

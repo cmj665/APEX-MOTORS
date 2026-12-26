@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('数据概览',~{::main})}">
+<main>
+  <small>管理员已登录</small>
+  <div class="metrics" th:with="c=${dashboard.counts}">
+    <a class="metric" th:href="@{/admin/cars}">车型总数<strong th:text="${c.cars}"></strong></a>
+    <a class="metric" th:href="@{/admin/cars(status=ON_SALE)}">在售车型<strong th:text="${c.onSale}"></strong></a>
+    <a class="metric" th:href="@{/admin/cars(status=OFF_SALE)}">下架车型<strong th:text="${c.offSale}"></strong></a>
+    <a class="metric" th:href="@{/admin/users}">注册用户<strong th:text="${c.users}"></strong></a>
+    <a class="metric" th:href="@{/admin/orders}">订单总数<strong th:text="${c.orders}"></strong></a>
+    <a class="metric" th:href="@{/admin/orders(status=PENDING_PAYMENT)}">待支付订单<strong th:text="${c.pending}"></strong></a>
+    <a class="metric" th:href="@{/admin/orders(status=SETTLED)}">已支付金额<strong th:text="|¥ ${#numbers.formatDecimal(c.paid,1,'COMMA',2,'POINT')}|"></strong></a>
+    <a class="metric" th:href="@{/admin/appointments(status=PENDING_REVIEW)}">待处理预约<strong th:text="${c.appointments}"></strong></a>
+  </div>
+  <div class="grid">
+    <section class="panel"><h2>近期订单</h2>
+      <p th:if="${dashboard.orders.isEmpty()}">暂无订单</p>
+      <table><tr th:each="item : ${dashboard.orders}">
+        <td><a class="link" th:href="@{/admin/orders/{no}(no=${item.number})}" th:text="${item.username}"></a></td>
+        <td th:text="${item.cars}"></td><td th:text="${item.label()}"></td><td th:text="|¥ ${#numbers.formatDecimal(item.amount,1,'COMMA',2,'POINT')}|"></td>
+      </tr></table>
+    </section>
+    <section class="panel"><h2>近期预约</h2>
+      <p th:if="${dashboard.bookings.isEmpty()}">暂无预约</p>
+      <table><tr th:each="item : ${dashboard.bookings}">
+        <td><a class="link" th:href="@{/admin/appointments/{no}(no=${item.number})}" th:text="${item.username}"></a></td>
+        <td th:text="${item.car}"></td><td th:text="${#temporals.format(item.time,'yyyy-MM-dd HH:mm')}"></td><td th:text="${item.label()}"></td>
+      </tr></table>
+    </section>
+    <section class="panel"><h2>订单状态分布</h2>
+      <p th:if="${dashboard.states.isEmpty()}">暂无订单</p>
+      <div th:each="stat : ${dashboard.states}">
+        <a class="link" th:href="@{/admin/orders(status=${stat.label})}" th:text="|${stat.statusLabel()} · ${stat.count} 笔|"></a>
+        <div class="bar"><i th:style="|width:${100.0 * stat.count / dashboard.counts.orders}%|"></i></div>
+      </div>
+    </section>
+    <section class="panel"><h2>库存提醒</h2>
+      <p th:if="${dashboard.alerts.isEmpty()}">暂无低库存车型</p>
+      <table><tr th:each="item : ${dashboard.alerts}">
+        <td><a class="link" th:href="@{/admin/inventory(q=${item.sku})}" th:text="${item.name}"></a></td>
+        <td class="danger" th:text="${item.stock == 0 ? '售罄' : '库存不足 · ' + item.stock + ' 辆'}"></td>
+      </tr></table>
+    </section>
+    <section class="panel"><h2>品牌销售统计</h2>
+      <p th:if="${dashboard.brands.isEmpty()}">暂无支付记录</p>
+      <table><tr th:each="stat : ${dashboard.brands}">
+        <td th:text="${stat.label}"></td><td th:text="|${stat.count} 辆|"></td>
+        <td th:text="|¥ ${#numbers.formatDecimal(stat.amount,1,'COMMA',2,'POINT')}|"></td>
+      </tr></table>
+    </section>
+    <section class="panel"><h2>近 30 天销售趋势</h2>
+      <p th:if="${dashboard.trend.isEmpty()}">暂无支付记录</p>
+      <table><tr th:each="stat : ${dashboard.trend}">
+        <td th:text="${stat.label}"></td><td th:text="|${stat.count} 笔|"></td>
+        <td th:text="|¥ ${#numbers.formatDecimal(stat.amount,1,'COMMA',2,'POINT')}|"></td>
+      </tr></table>
+    </section>
+  </div>
+</main>
+</html>

@@ -8,7 +8,7 @@
   <h1>订单详情</h1>
   <section th:with="order=${detail.order}">
     <div class="summary">
-      <div><strong th:text="${order.orderNo}"></strong>
+      <div><strong>订单号：<span th:text="${order.orderNo}"></span></strong>
         <p class="muted" th:text="${#temporals.format(order.createdAt,'yyyy-MM-dd HH:mm:ss')}"></p></div>
       <h2 th:text="${order.statusLabel()}"></h2>
     </div>

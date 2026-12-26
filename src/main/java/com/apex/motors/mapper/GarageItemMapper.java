@@ -33,11 +33,13 @@ public interface GarageItemMapper {
 
     @Select("""
         SELECT g.id, g.car_id, c.name, c.cover_image, c.price, COALESCE(c.stock,0), g.quantity, g.version,
-               COALESCE(c.status='ON_SALE' AND b.status='ENABLED' AND k.level=2, 0)
+               COALESCE(c.status='ON_SALE' AND b.status='ENABLED' AND k.level=2
+                    AND k.status='ENABLED' AND p.level=1 AND p.status='ENABLED', 0)
         FROM garage_item g
         LEFT JOIN car c ON c.id=g.car_id
         LEFT JOIN brand b ON b.id=c.brand_id
         LEFT JOIN category k ON k.id=c.category_id
+        LEFT JOIN category p ON p.id=k.parent_id
         WHERE g.user_id=#{userId} ORDER BY g.id DESC
         """)
     List<Row> rows(long userId);

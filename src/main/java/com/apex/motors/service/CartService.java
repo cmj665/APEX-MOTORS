@@ -22,9 +22,7 @@ public class CartService {
 
     public CartView view(long userId) {
         var lines = items.rows(userId).stream().map(this::line).toList();
-        var total = lines.stream().map(CartView.Line::subtotal)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new CartView(lines, total);
+        return CartView.of(lines);
     }
 
     private CartView.Line line(GarageItemMapper.Row row) {
@@ -45,11 +43,11 @@ public class CartService {
         var current = lockedItems(userId);
         for (var item : current) {
             if (item.carId() == carId) {
+                if (item.quantity() == Integer.MAX_VALUE) throw new ShoppingException(CONFLICT, "库存不足");
                 update(item, item.quantity() + 1);
                 return;
             }
         }
-        if (current.size() >= 5) throw new ShoppingException(CONFLICT, "购车清单最多 5 款车型");
         validateStock(carId, 1);
         items.insert(userId, carId);
     }
@@ -84,7 +82,7 @@ public class CartService {
     }
 
     private void validateStock(long carId, int quantity) {
-        if (quantity < 1 || quantity > 3) throw new ShoppingException(BAD_REQUEST, "每款车型限购 1 至 3 辆");
+        if (quantity < 1) throw new ShoppingException(BAD_REQUEST, "数量至少为 1 辆");
         var car = cars.visible(carId);
         if (car == null) throw new ShoppingException(NOT_FOUND, "车型不存在或已下架");
         if (car.stock < quantity) throw new ShoppingException(CONFLICT, "库存不足，当前库存 " + car.stock + " 辆");

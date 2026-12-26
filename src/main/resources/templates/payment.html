@@ -6,7 +6,7 @@
 <main class="wrap trade">
   <h1>模拟全款支付</h1>
   <section class="panel">
-    <p class="notice">教学模拟支付，不涉及真实资金。</p>
+    <p class="notice">模拟支付，不涉及真实资金。</p>
     <p th:text="${order.orderNo}"></p>
     <h2 th:text="|应付 ¥ ${#numbers.formatDecimal(order.totalAmount,1,'COMMA',2,'POINT')}|"></h2>
     <div class="actions">

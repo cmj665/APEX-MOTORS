@@ -26,7 +26,7 @@ public class CarController {
 
     @ModelAttribute("selected")
     public java.util.List<Long> selected(@SessionAttribute(required=false) Identity identity) {
-        return identity == null || identity.admin() ? java.util.List.of() : compare.selected();
+        return identity == null || identity.admin() ? java.util.List.of() : compare.selected(identity.id());
     }
 
     @GetMapping

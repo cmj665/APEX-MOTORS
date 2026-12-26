@@ -60,7 +60,8 @@ class ShoppingControllerTest {
         for (int id : new int[]{1, 8, 2}) {
             mvc.perform(write(customer, "/compare/add/" + id)).andExpect(redirectedUrl("/compare"));
         }
-        mvc.perform(write(customer, "/compare/add/4")).andExpect(status().isConflict());
+        mvc.perform(write(customer, "/compare/add/4")).andExpect(redirectedUrl("/compare"))
+            .andExpect(flash().attribute("compareNotice", containsString("最多对比 3 款")));
         mvc.perform(get("/compare").session(customer)).andExpect(content().string(containsString("1000 cv")))
             .andExpect(content().string(containsString("&lt;2.9 s")));
         cars.update(null, new UpdateWrapper<Car>().eq("id", 8).set("status", "OFF_SALE"));
@@ -68,6 +69,26 @@ class ShoppingControllerTest {
         mvc.perform(get("/compare").session(session("CUSTOMER"))).andExpect(content().string(containsString("还没有选择车型")));
         mvc.perform(write(customer, "/compare/1/remove")).andExpect(redirectedUrl("/compare"));
         mvc.perform(write(customer, "/compare/clear")).andExpect(redirectedUrl("/compare"));
+    }
+
+    @Test
+    void comparisonSurvivesNewSessionAndCartUsesActualStock() throws Exception {
+        var customer = session("CUSTOMER");
+        mvc.perform(write(customer, "/compare/add/1")).andExpect(redirectedUrl("/compare"));
+        var fresh = new MockHttpSession();
+        fresh.setAttribute("identity", customer.getAttribute("identity"));
+        mvc.perform(get("/compare").session(fresh)).andExpect(content().string(containsString("SF90 Stradale")));
+        long user = ((Identity) customer.getAttribute("identity")).id();
+        cars.update(null, new UpdateWrapper<Car>().eq("id", 1).set("stock", 7));
+        for (int id = 1; id <= 6; id++) {
+            mvc.perform(write(customer, "/cart/add/" + id)).andExpect(redirectedUrl("/cart"));
+        }
+        var first = items.items(user).getFirst();
+        mvc.perform(write(customer, "/cart/" + first.id() + "/quantity")
+            .param("version", "0").param("quantity", "6")).andExpect(redirectedUrl("/cart"));
+        assertThat(items.items(user)).hasSize(6);
+        assertThat(items.items(user).getFirst().quantity()).isEqualTo(6);
+        mvc.perform(get("/checkout").session(customer)).andExpect(status().isOk());
     }
 
     @Test
@@ -88,7 +109,7 @@ class ShoppingControllerTest {
         String path = "/cart/" + item.id();
         mvc.perform(write(other, path + "/remove").param("version", "1")).andExpect(status().isNotFound());
         mvc.perform(write(owner, path + "/quantity").param("quantity", "4").param("version", "1"))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isConflict());
         mvc.perform(write(owner, path + "/quantity").param("quantity", "1").param("version", "0"))
             .andExpect(status().isConflict());
         mvc.perform(get("/cart").session(owner)).andExpect(content().string(containsString("200.30")));

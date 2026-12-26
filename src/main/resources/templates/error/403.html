@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('访问受限')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <p class="eyebrow">403</p>
+  <h1>访问受限</h1>
+  <p>请检查账号权限或刷新页面后重试。</p>
+  <a class="link" th:href="@{/}">返回首页</a>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

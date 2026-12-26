@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('库存管理',~{::main})}">
+<main>
+  <section class="panel">
+    <div class="toolbar">
+      <form class="fields" method="get" id="filters">
+        <input name="q" maxlength="100" placeholder="车型或 SKU" th:value="${filter.q}">
+        <select name="stock"><option value="">全部库存</option>
+          <option value="LOW" th:selected="${filter.stock == 'LOW'}">库存不足</option>
+          <option value="EMPTY" th:selected="${filter.stock == 'EMPTY'}">售罄</option>
+        </select>
+        <button>查询</button>
+      </form>
+      <a class="link" th:href="@{/admin/inventory/logs}">全部流水</a>
+    </div>
+    <table><thead><tr><th>车型</th><th>SKU</th><th>库存</th><th>状态</th><th>库存调整</th><th>操作</th></tr></thead>
+      <tbody><tr th:each="c : ${page.records}">
+        <td th:text="${c.name}"></td><td th:text="${c.sku}"></td><td th:text="${c.stock}"></td>
+        <td th:text="${c.stock == 0 ? '售罄' : (c.stock <= 2 ? '库存不足' : '充足')}"></td>
+        <td><form method="post" th:action="@{/admin/inventory/{id}(id=${c.id})}" data-confirm="确认调整库存？">
+          <input th:replace="~{admin/layout :: csrf}">
+          <input type="number" name="change" required step="1" placeholder="+补货 / −减少" aria-label="库存变动量">
+          <input name="reason" required maxlength="200" placeholder="调整原因">
+          <button>调整</button>
+        </form></td>
+        <td><a class="link" th:href="@{/admin/inventory/logs(carId=${c.id})}">查看流水</a></td>
+      </tr></tbody>
+    </table>
+    <div th:replace="~{admin/layout :: pagination}"></div>
+  </section>
+</main>
+</html>

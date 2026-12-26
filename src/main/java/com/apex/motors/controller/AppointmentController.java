@@ -18,7 +18,13 @@ public class AppointmentController {
         this.appointments = appointments;
     }
 
-    @GetMapping("/test-drive")
+    @GetMapping(value="/test-drive", params="!carId")
+    public String choose(@SessionAttribute Identity identity, Model model) {
+        model.addAttribute("options", appointments.driveOptions(identity));
+        return "drive-choice";
+    }
+
+    @GetMapping(value="/test-drive", params="carId")
     public String form(@SessionAttribute Identity identity, @RequestParam long carId, Model model) {
         model.addAttribute("car", appointments.vehicle(identity, carId));
         model.addAttribute("earliest", appointments.earliest());
@@ -42,8 +48,10 @@ public class AppointmentController {
     }
 
     @GetMapping("/account/appointments")
-    public String history(@SessionAttribute Identity identity, Model model) {
-        model.addAttribute("appointments", appointments.history(identity));
+    public String history(@RequestParam(defaultValue="1") int page, @SessionAttribute Identity identity, Model model) {
+        var results = appointments.history(page, identity);
+        model.addAttribute("pagination", results);
+        model.addAttribute("appointments", results.getRecords());
         return "appointments";
     }
 

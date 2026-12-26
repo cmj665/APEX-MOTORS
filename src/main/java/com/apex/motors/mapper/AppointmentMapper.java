@@ -3,7 +3,7 @@ package com.apex.motors.mapper;
 import com.apex.motors.entity.Appointment;
 import com.apex.motors.vo.AppointmentView;
 import org.apache.ibatis.annotations.*;
-import java.util.List;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 public interface AppointmentMapper {
     @Select("""
@@ -27,7 +27,7 @@ public interface AppointmentMapper {
         FROM appointment a LEFT JOIN car c ON c.id=a.car_id
         WHERE a.user_id=#{userId} ORDER BY a.created_at DESC, a.id DESC
         """)
-    List<AppointmentView> history(long userId);
+    Page<AppointmentView> history(Page<AppointmentView> page, long userId);
 
     @Select("SELECT status FROM appointment WHERE user_id=#{userId} AND appointment_no=#{number}")
     String status(@Param("userId") long userId, @Param("number") String number);

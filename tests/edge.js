@@ -42,7 +42,24 @@ async function check(scenario) {
   const evaluate = async expression => (await call("Runtime.evaluate", {expression, returnByValue: true})).result.value;
   await call("Emulation.setDeviceMetricsOverride", {width: 1440, height: 1050, deviceScaleFactor: 1, mobile: false});
   fs.mkdirSync("docs/screenshots", {recursive: true});
-  await scenario({base, call, evaluate, sleep});
+  const acceptConfirmations = async () => {
+    await call("Page.enable");
+    socket.addEventListener("message", event => {
+      const message = JSON.parse(event.data);
+      if (message.method === "Page.javascriptDialogOpening" && message.params.type === "confirm") {
+        socket.send(JSON.stringify({id: 1000000, method: "Page.handleJavaScriptDialog", params: {accept: true}}));
+      }
+    });
+  };
+  const errors = [];
+  socket.addEventListener("message", event => {
+    const {method, params} = JSON.parse(event.data);
+    if (method === "Runtime.exceptionThrown") errors.push(params.exceptionDetails.text);
+    if (method === "Runtime.consoleAPICalled" && params.type === "error") errors.push("console.error");
+    if (method === "Network.responseReceived" && params.response.status >= 400)
+      errors.push(params.response.status + " " + params.response.url);
+  });
+  await scenario({base, call, evaluate, sleep, acceptConfirmations, errors});
   socket.close();
 }
 

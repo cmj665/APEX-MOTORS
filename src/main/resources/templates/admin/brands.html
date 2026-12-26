@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('品牌管理',~{::main})}">
+<main>
+  <section class="panel">
+    <div class="toolbar">
+      <form id="filters" method="get"><div th:replace="~{admin/layout :: search('品牌名称或编码')}"></div></form>
+      <a class="button" th:href="@{/admin/brands/new}">新增品牌</a>
+    </div>
+    <table><thead><tr><th>标识</th><th>名称</th><th>编码</th><th>国家</th><th>排序</th><th>车型数</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody><tr th:each="b : ${page.records}">
+        <td><img th:if="${b.logoPath}" th:src="@{'/' + ${b.logoPath}}" th:alt="${b.name}"></td>
+        <td th:text="${b.name}"></td><td th:text="${b.code}"></td><td th:text="${b.country ?: '—'}"></td>
+        <td th:text="${b.sortOrder}"></td><td th:text="${b.cars}"></td><td th:text="${b.status == 'ENABLED' ? '启用' : '停用'}"></td>
+        <td><a class="link" th:href="@{/admin/brands/{id}(id=${b.id})}">编辑</a>
+          <form method="post" th:action="@{/admin/brands/{id}/status(id=${b.id})}">
+            <input th:replace="~{admin/layout :: csrf}">
+            <button class="link" name="status" th:value="${b.status == 'ENABLED' ? 'DISABLED' : 'ENABLED'}"
+                    th:text="${b.status == 'ENABLED' ? '停用' : '启用'}" data-confirm="确认更改状态？"></button>
+          </form>
+          <form method="post" th:action="@{/admin/brands/{id}/delete(id=${b.id})}">
+            <input th:replace="~{admin/layout :: csrf}">
+            <button class="danger" data-confirm="确认删除？">删除</button>
+          </form>
+        </td>
+      </tr></tbody>
+    </table>
+    <div th:replace="~{admin/layout :: pagination}"></div>
+  </section>
+</main>
+</html>

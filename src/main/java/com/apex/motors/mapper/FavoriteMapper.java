@@ -4,7 +4,7 @@ import com.apex.motors.entity.Car;
 import com.apex.motors.entity.Favorite;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.*;
-import java.util.List;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 public interface FavoriteMapper extends BaseMapper<Favorite> {
     @Insert("""
@@ -19,9 +19,8 @@ public interface FavoriteMapper extends BaseMapper<Favorite> {
     @Select("SELECT EXISTS(SELECT 1 FROM favorite WHERE user_id=#{userId} AND car_id=#{carId})")
     boolean contains(@Param("userId") long userId, @Param("carId") long carId);
 
-    @Select(CarMapper.VISIBLE + """
-        AND c.id IN (SELECT car_id FROM favorite WHERE user_id=#{userId})
-        ORDER BY (SELECT id FROM favorite WHERE user_id=#{userId} AND car_id=c.id) DESC
-        """)
-    List<Car> visibleCars(long userId);
+    @Select(CarMapper.CARD_FIELDS +
+        " JOIN favorite f ON f.car_id=c.id AND f.user_id=#{userId} " +
+        CarMapper.ACTIVE_JOINS + " ORDER BY f.id DESC")
+    Page<Car> visibleCars(Page<Car> page, long userId);
 }

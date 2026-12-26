@@ -68,14 +68,26 @@ class BrandControllerTest {
             int index = html.indexOf(brand.name);
             assertThat(index).as("品牌 %s 应按 Service 返回顺序渲染", brand.name).isGreaterThan(lastIndex);
             lastIndex = index;
-            assertThat(html).contains(brand.nameEn).contains(brand.description)
+            assertThat(html).contains("class=\"card\" href=\"/cars?brandId=" + brand.id + "\"")
+                    .contains(brand.nameEn).contains(brand.description)
                     .contains("src=\"/" + brand.logoPath + "\"")
                     .contains("alt=\"" + brand.name + " 品牌标识\"");
         }
         assertThat(html).contains("marque / brand showroom".toUpperCase());
         assertThat(html).contains("法拉利").contains("意大利超跑制造商，以中后置 V8/V12 跑车与赛道技术闻名");
-        assertThat(html).contains("href=\"/demo/style.css\"");
+        assertThat(html).contains("href=\"/store.css\"");
         verify(brandService).listAll();
+    }
+
+    @Test
+    void serverErrorPageRendersWithoutExposingExceptionDetails() throws Exception {
+        mockMvc.perform(get("/error").accept(MediaType.TEXT_HTML)
+                .requestAttr(jakarta.servlet.RequestDispatcher.ERROR_STATUS_CODE, 500)
+                .requestAttr(jakarta.servlet.RequestDispatcher.ERROR_MESSAGE, "database exception details"))
+            .andExpect(status().isInternalServerError())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("服务暂时不可用")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(
+                org.hamcrest.Matchers.containsString("database exception details"))));
     }
 
     @Test

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('页面不存在')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <p class="eyebrow">404</p>
+  <h1>页面不存在</h1>
+  <p>请检查地址，或返回商城浏览在售车型。</p>
+  <a class="link" th:href="@{/}">返回首页</a>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

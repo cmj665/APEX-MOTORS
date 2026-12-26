@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS `user` (
 CREATE TABLE IF NOT EXISTS brand (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   code         VARCHAR(30)     NOT NULL                COMMENT '品牌编码（英文小写）',
+  country VARCHAR(50) NULL,
   name         VARCHAR(50)     NOT NULL                COMMENT '品牌中文名',
   name_en      VARCHAR(50)     DEFAULT NULL            COMMENT '品牌英文名',
   official_url VARCHAR(255)    DEFAULT NULL            COMMENT '官方网站（资料来源追踪）',
@@ -68,6 +69,7 @@ CREATE TABLE IF NOT EXISTS category (
   name       VARCHAR(50)     NOT NULL                COMMENT '分类名称',
   parent_id  BIGINT UNSIGNED NOT NULL DEFAULT 0      COMMENT '0=一级分类；否则为父分类 id',
   level      TINYINT         NOT NULL                COMMENT '层级：1=一级，2=二级（服务端推导并校验）',
+  status VARCHAR(20) NOT NULL DEFAULT 'ENABLED',
   sort_order INT             NOT NULL DEFAULT 0      COMMENT '展示排序',
   created_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
@@ -110,6 +112,7 @@ CREATE TABLE IF NOT EXISTS car (
   status             VARCHAR(20)     NOT NULL DEFAULT 'DRAFT' COMMENT '上架状态：DRAFT/ON_SALE/OFF_SALE',
   version            INT             NOT NULL DEFAULT 0      COMMENT '乐观锁版本号（后台编辑防覆盖）',
   sort_order         INT             NOT NULL DEFAULT 0      COMMENT '首页推荐排序',
+  recommended TINYINT(1) NOT NULL DEFAULT 1,
   source_url         VARCHAR(500)    DEFAULT NULL            COMMENT '官方车型页 URL（资料来源追踪）',
   verified_at        DATE            DEFAULT NULL            COMMENT '资料核验日期（资料来源追踪）',
   created_at         DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -185,7 +188,7 @@ CREATE TABLE IF NOT EXISTS garage_item (
   id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   user_id    BIGINT UNSIGNED NOT NULL                COMMENT '用户 id',
   car_id     BIGINT UNSIGNED NOT NULL                COMMENT '车型 id',
-  quantity   INT             NOT NULL                COMMENT '数量（1~3）',
+  quantity   INT             NOT NULL                COMMENT '购买数量',
   version    INT             NOT NULL DEFAULT 0      COMMENT '乐观锁（并发调整数量）',
   created_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
@@ -193,7 +196,7 @@ CREATE TABLE IF NOT EXISTS garage_item (
   PRIMARY KEY (id),
   UNIQUE KEY uk_user_car (user_id, car_id),
   KEY idx_user_id (user_id),
-  CONSTRAINT chk_garage_quantity CHECK (quantity BETWEEN 1 AND 3)
+  CONSTRAINT chk_garage_quantity CHECK (quantity > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='购车意向清单表';
 
 -- ---------------------------------------------------------------
@@ -256,12 +259,12 @@ CREATE TABLE IF NOT EXISTS sales_order_item (
   car_name_snapshot  VARCHAR(100)    NOT NULL                COMMENT '车型名快照',
   cover_snapshot     VARCHAR(255)    DEFAULT NULL            COMMENT '封面图路径快照',
   unit_price         DECIMAL(14,2)   NOT NULL                COMMENT '成交单价快照',
-  quantity           INT             NOT NULL                COMMENT '数量（1~3）',
+  quantity           INT             NOT NULL                COMMENT '购买数量',
   line_amount        DECIMAL(14,2)   NOT NULL                COMMENT '行小计 = unit_price × quantity',
   PRIMARY KEY (id),
   UNIQUE KEY uk_order_car (order_id, car_id),
   KEY idx_order_id (order_id),
-  CONSTRAINT chk_order_item_quantity CHECK (quantity BETWEEN 1 AND 3)
+  CONSTRAINT chk_order_item_quantity CHECK (quantity > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单明细表（快照）';
 
 -- ---------------------------------------------------------------
@@ -290,6 +293,9 @@ CREATE TABLE IF NOT EXISTS stock_log (
   change_type VARCHAR(30)     NOT NULL
               COMMENT '类型：ORDER_DEDUCT/ORDER_CANCEL_RESTORE/ADMIN_REPLENISH/ADMIN_ADJUST',
   ref_order_no VARCHAR(40)    DEFAULT NULL            COMMENT '关联订单号（订单扣减/恢复时填写）',
+  stock_after INT NULL,
+  stock_before INT NULL,
+  operator_id BIGINT UNSIGNED NULL,
   remark      VARCHAR(200)    DEFAULT NULL            COMMENT '备注',
   created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
@@ -314,6 +320,16 @@ SET @upgrade = IF(EXISTS (
 PREPARE phase2_schema FROM @upgrade;
 EXECUTE phase2_schema;
 DEALLOCATE PREPARE phase2_schema;
+
+-- 14. 车型对比，按加入顺序恢复同一用户的选择
+CREATE TABLE IF NOT EXISTS comparison_item (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  car_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_compare_user_car (user_id, car_id),
+  KEY idx_compare_user_order (user_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 SET NAMES utf8mb4;
 USE apex_motors;
@@ -419,7 +435,10 @@ INSERT INTO seed_car (id,sku,brand_id,category_id,name,series,model_year,product
 (18, 'APEX-018', 5, 15, 'Panamera Turbo S E-Hybrid', 'Panamera', '2025 款', NULL, 'Panamera Turbo S E-Hybrid 将 4.0 升双涡轮增压 V8 与变速箱内的电机结合，提供插电式混合动力。', 'images/cars/porsche/panamera-turbo-s-e-hybrid/cover.jpg', '1800000.00', 'HYBRID', NULL, 575, 737, NULL, NULL, NULL, NULL, 3, 'ON_SALE', 118, 'https://newsroom.porsche.com/en_US/products/porsche-panamera-turbo-s-e-hybrid-and-panamera-gts-36871.html', '2026-12-24'),
 (19, 'APEX-019', 6, 12, 'Tourbillon', 'Tourbillon（品牌新旗舰系列，接替 Chiron 时代）', NULL, 'IN_PRODUCTION', 'Tourbillon 采用 8.3 升自然吸气 V16 和三台电机。显示的车速为限速值，使用 Speed Key 可达 445 km/h。', 'images/cars/bugatti/tourbillon/cover.jpg', '35000000.00', 'HYBRID', NULL, NULL, NULL, '2.0', NULL, NULL, NULL, 3, 'ON_SALE', 6, 'https://www.bugatti.com/the-bugatti-models/tourbillon/', '2026-12-24'),
 (20, 'APEX-020', 6, 11, 'W16 Mistral', 'W16 Mistral（Chiron 衍生敞篷；W16 动力的敞篷收官之作）', NULL, 'DISCONTINUED', 'W16 Mistral 是采用四涡轮增压 W16 的敞篷跑车。最高车速对应 Top Speed 模式。', 'images/cars/bugatti/w16-mistral/cover.jpg', '42000000.00', 'GASOLINE', 1600, 1177, 1600, '2.4', 420, '全时四驱', NULL, 3, 'ON_SALE', 120, 'https://newsroom.bugatti.com/en/press-releases/bugatti-w16-mistral-the-ultimate-roadster', '2026-12-24'),
-(21, 'APEX-021', 6, 12, 'Chiron Super Sport', 'Chiron（Chiron 家族高性能长尾衍生车型）', NULL, 'DISCONTINUED', 'Chiron Super Sport 采用 8.0 升四涡轮增压 W16，修长的车尾服务于高速行驶。最高车速对应 Top Speed 模式。', 'images/cars/bugatti/chiron-super-sport/detail-1.jpg', '33000000.00', 'GASOLINE', NULL, 1177, 1600, '2.4', 440, '全时四驱', NULL, 3, 'ON_SALE', 121, 'https://newsroom.bugatti.com/en/models/chiron-super-sport', '2026-12-24')
+(21, 'APEX-021', 6, 12, 'Chiron Super Sport', 'Chiron（Chiron 家族高性能长尾衍生车型）', NULL, 'DISCONTINUED', 'Chiron Super Sport 采用 8.0 升四涡轮增压 W16，修长的车尾服务于高速行驶。最高车速对应 Top Speed 模式。', 'images/cars/bugatti/chiron-super-sport/detail-1.jpg', '33000000.00', 'GASOLINE', NULL, 1177, 1600, '2.4', 440, '全时四驱', NULL, 3, 'ON_SALE', 121, 'https://newsroom.bugatti.com/en/models/chiron-super-sport', '2026-12-24'),
+(22, 'APEX-022', 2, 8, 'Huracán Sterrato', NULL, NULL, NULL, 'Huracán Sterrato 搭载 V10 5.2 L 发动机，采用四轮驱动。', 'images/cars/lamborghini/huracan-sterrato/cover.jpg', 3600000.00, 'GASOLINE', NULL, 449, 560, 3.4, 260, '四轮驱动', NULL, 3, 'ON_SALE', 122, 'https://www.lamborghini.com/en-en/history/huracan-sterrato', '2026-12-26'),
+(23, 'APEX-023', 2, 12, 'Aventador SVJ', NULL, NULL, NULL, 'Aventador SVJ 搭载 V12 6498 cm³ 发动机，采用四轮驱动。', 'images/cars/lamborghini/aventador-svj/cover.jpg', 8500000.00, 'GASOLINE', NULL, 566, 720, 2.8, NULL, '四轮驱动', NULL, 3, 'ON_SALE', 123, 'https://www.lamborghini.com/en-en/history/aventador-svj', '2026-12-26'),
+(24, 'APEX-024', 2, 18, 'Huracán STO', NULL, NULL, NULL, 'Huracán STO 搭载 V10 发动机，采用后轮驱动。', 'images/cars/lamborghini/huracan-sto/cover.jpg', 4300000.00, 'GASOLINE', NULL, 470, 565, 3.0, 310, '后轮驱动', NULL, 3, 'ON_SALE', 124, 'https://www.lamborghini.com/en-en/history/huracan-sto', '2026-12-26')
 ;
 
 -- 若 ID 或 SKU 指向其他车型，利用临时表主键冲突中止导入。
@@ -510,7 +529,16 @@ INSERT INTO car_spec (car_id,group_name,spec_key,spec_label,spec_value,unit,sort
 (20, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'W16，排量 7,993 cm³（8.0 L），每缸 4 气门，4 涡轮增压（两级增压 + 水/空中冷）', NULL, 51, NULL),
 (20, '性能', 'SPEED_CONDITION', '极速条件', 'Top Speed 模式 420 km/h (273 mph)；EB/Autobahn/Handling 模式限 380 km/h (236 mph)', NULL, 52, NULL),
 (21, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'W16，排量 7,993 cm³（8.0 L），每缸 4 气门，4 涡轮增压（两级增压 + 水/空中冷）', NULL, 53, NULL),
-(21, '性能', 'SPEED_CONDITION', '极速条件', 'Top Speed 模式 440 km/h (273 mph)；EB/Autobahn/Handling 模式限 380 km/h (236 mph)', NULL, 54, NULL)
+(21, '性能', 'SPEED_CONDITION', '极速条件', 'Top Speed 模式 440 km/h (273 mph)；EB/Autobahn/Handling 模式限 380 km/h (236 mph)', NULL, 54, NULL),
+(22, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'V10 5.2 L', NULL, 55, NULL),
+(22, '性能', 'POWER_ORIGINAL', '原始功率', '610', 'CV', 56, NULL),
+(23, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'V12 6498 cm³', NULL, 57, NULL),
+(23, '性能', 'POWER_ORIGINAL', '原始功率', '770', 'CV', 58, NULL),
+(23, '性能', 'SPEED_CONDITION', '极速条件', '>350 km/h', NULL, 59, NULL),
+(24, '动力系统', 'POWERTRAIN', '发动机与电机配置', 'V10', NULL, 60, NULL),
+(24, '性能', 'POWER_ORIGINAL', '原始功率', '640', 'CV', 61, NULL),
+(7, '车身', 'BODY_TYPE', '车身类型', 'SUV', NULL, 62, NULL),
+(17, '车身', 'BODY_TYPE', '车身类型', '轿车', NULL, 63, NULL)
 ON DUPLICATE KEY UPDATE id = car_spec.id;
 DROP TEMPORARY TABLE seed_car;
 COMMIT;
@@ -521,45 +549,45 @@ USE apex_motors;
 START TRANSACTION;
 CREATE TEMPORARY TABLE seed_image LIKE car_image;
 INSERT INTO seed_image (car_id,view_type,image_path,alt_text,sort_order,source_type,source_url,author,license) VALUES
-(1, 'COVER', 'images/cars/ferrari/sf90-stradale/cover.jpg', 'SF90 Stradale · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/sf90-stradale', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(1, 'FRONT', 'images/cars/ferrari/sf90-stradale/front.jpg', 'SF90 Stradale · 前视', 1, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/sf90-stradale', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(1, 'INTERIOR', 'images/cars/ferrari/sf90-stradale/interior.jpg', 'SF90 Stradale · 内饰', 2, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/sf90-stradale', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(1, 'DETAIL', 'images/cars/ferrari/sf90-stradale/detail-1.jpg', 'SF90 Stradale · 细节 1', 3, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/sf90-stradale', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(2, 'FRONT', 'images/cars/ferrari/296-gtb/front.jpg', '296 GTB · 前视', 0, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/296-gtb', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(2, 'COVER', 'images/cars/ferrari/296-gtb/cover.jpg', '296 GTB · 外观', 1, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/296-gtb', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(2, 'INTERIOR', 'images/cars/ferrari/296-gtb/interior.jpg', '296 GTB · 内饰', 2, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/296-gtb', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(2, 'DETAIL', 'images/cars/ferrari/296-gtb/detail-1.jpg', '296 GTB · 细节 1', 3, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/296-gtb', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(3, 'COVER', 'images/cars/ferrari/12cilindri/cover.jpg', '12Cilindri · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-12cilindri', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(3, 'FRONT', 'images/cars/ferrari/12cilindri/front.jpg', '12Cilindri · 前视', 1, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-12cilindri', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(3, 'INTERIOR', 'images/cars/ferrari/12cilindri/interior.jpg', '12Cilindri · 内饰', 2, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-12cilindri', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(3, 'DETAIL', 'images/cars/ferrari/12cilindri/detail-1.jpg', '12Cilindri · 细节 1', 3, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-12cilindri', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(4, 'COVER', 'images/cars/ferrari/purosangue/cover.jpg', 'Purosangue · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-purosangue', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(4, 'FRONT', 'images/cars/ferrari/purosangue/front.jpg', 'Purosangue · 前视', 1, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-purosangue', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(4, 'INTERIOR', 'images/cars/ferrari/purosangue/interior.jpg', 'Purosangue · 内饰', 2, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-purosangue', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(4, 'DETAIL', 'images/cars/ferrari/purosangue/detail-1.jpg', 'Purosangue · 细节 1', 3, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-purosangue', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(5, 'REAR', 'images/cars/lamborghini/revuelto/rear.jpg', 'Revuelto · 赛道后视', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(5, 'COVER', 'images/cars/lamborghini/revuelto/cover.jpg', 'Revuelto · 外观', 1, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(5, 'FRONT', 'images/cars/lamborghini/revuelto/front.jpg', 'Revuelto · 前视', 2, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(5, 'SIDE', 'images/cars/lamborghini/revuelto/side.jpg', 'Revuelto · 侧视', 3, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(5, 'INTERIOR', 'images/cars/lamborghini/revuelto/interior.jpg', 'Revuelto · 内饰', 4, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(5, 'DETAIL', 'images/cars/lamborghini/revuelto/detail-1.jpg', 'Revuelto · 细节 1', 5, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(6, 'COVER', 'images/cars/lamborghini/temerario/cover.jpg', 'Temerario · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(6, 'FRONT', 'images/cars/lamborghini/temerario/front.jpg', 'Temerario · 前视', 1, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(6, 'SIDE', 'images/cars/lamborghini/temerario/side.jpg', 'Temerario · 侧视', 2, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(6, 'REAR', 'images/cars/lamborghini/temerario/rear.jpg', 'Temerario · 后视', 3, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(6, 'INTERIOR', 'images/cars/lamborghini/temerario/interior.jpg', 'Temerario · 内饰', 4, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(6, 'DETAIL', 'images/cars/lamborghini/temerario/detail-1.jpg', 'Temerario · 细节 1', 5, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(7, 'FRONT', 'images/cars/lamborghini/urus-se/front.jpg', 'Urus SE · 前视', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(7, 'COVER', 'images/cars/lamborghini/urus-se/cover.jpg', 'Urus SE · 外观', 1, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(7, 'SIDE', 'images/cars/lamborghini/urus-se/side.jpg', 'Urus SE · 侧视', 2, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(7, 'REAR', 'images/cars/lamborghini/urus-se/rear.jpg', 'Urus SE · 后视', 3, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(7, 'INTERIOR', 'images/cars/lamborghini/urus-se/interior.jpg', 'Urus SE · 内饰', 4, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(7, 'DETAIL', 'images/cars/lamborghini/urus-se/detail-1.jpg', 'Urus SE · 细节 1', 5, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(8, 'SIDE', 'images/cars/maserati/mc20/side.jpg', 'MC20 · 侧视', 0, 'OFFICIAL_WEBSITE', 'https://www.maserati.com/global/en/models/mc20', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(9, 'SIDE', 'images/cars/maserati/granturismo-folgore/side.jpg', 'GranTurismo Folgore · 侧视', 0, 'OFFICIAL_WEBSITE', 'https://www.maserati.com/global/en/models/granturismo', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
+(1, 'COVER', 'images/cars/ferrari/sf90-stradale/cover.jpg', 'SF90 Stradale · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/sf90-stradale', NULL, '官方公开素材，未获商用授权'),
+(1, 'FRONT', 'images/cars/ferrari/sf90-stradale/front.jpg', 'SF90 Stradale · 前视', 1, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/sf90-stradale', NULL, '官方公开素材，未获商用授权'),
+(1, 'INTERIOR', 'images/cars/ferrari/sf90-stradale/interior.jpg', 'SF90 Stradale · 内饰', 2, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/sf90-stradale', NULL, '官方公开素材，未获商用授权'),
+(1, 'DETAIL', 'images/cars/ferrari/sf90-stradale/detail-1.jpg', 'SF90 Stradale · 细节 1', 3, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/sf90-stradale', NULL, '官方公开素材，未获商用授权'),
+(2, 'FRONT', 'images/cars/ferrari/296-gtb/front.jpg', '296 GTB · 前视', 0, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/296-gtb', NULL, '官方公开素材，未获商用授权'),
+(2, 'COVER', 'images/cars/ferrari/296-gtb/cover.jpg', '296 GTB · 外观', 1, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/296-gtb', NULL, '官方公开素材，未获商用授权'),
+(2, 'INTERIOR', 'images/cars/ferrari/296-gtb/interior.jpg', '296 GTB · 内饰', 2, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/296-gtb', NULL, '官方公开素材，未获商用授权'),
+(2, 'DETAIL', 'images/cars/ferrari/296-gtb/detail-1.jpg', '296 GTB · 细节 1', 3, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/296-gtb', NULL, '官方公开素材，未获商用授权'),
+(3, 'COVER', 'images/cars/ferrari/12cilindri/cover.jpg', '12Cilindri · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-12cilindri', NULL, '官方公开素材，未获商用授权'),
+(3, 'FRONT', 'images/cars/ferrari/12cilindri/front.jpg', '12Cilindri · 前视', 1, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-12cilindri', NULL, '官方公开素材，未获商用授权'),
+(3, 'INTERIOR', 'images/cars/ferrari/12cilindri/interior.jpg', '12Cilindri · 内饰', 2, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-12cilindri', NULL, '官方公开素材，未获商用授权'),
+(3, 'DETAIL', 'images/cars/ferrari/12cilindri/detail-1.jpg', '12Cilindri · 细节 1', 3, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-12cilindri', NULL, '官方公开素材，未获商用授权'),
+(4, 'COVER', 'images/cars/ferrari/purosangue/cover.jpg', 'Purosangue · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-purosangue', NULL, '官方公开素材，未获商用授权'),
+(4, 'FRONT', 'images/cars/ferrari/purosangue/front.jpg', 'Purosangue · 前视', 1, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-purosangue', NULL, '官方公开素材，未获商用授权'),
+(4, 'INTERIOR', 'images/cars/ferrari/purosangue/interior.jpg', 'Purosangue · 内饰', 2, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-purosangue', NULL, '官方公开素材，未获商用授权'),
+(4, 'DETAIL', 'images/cars/ferrari/purosangue/detail-1.jpg', 'Purosangue · 细节 1', 3, 'OFFICIAL_WEBSITE', 'https://www.ferrari.com/en-EN/auto/ferrari-purosangue', NULL, '官方公开素材，未获商用授权'),
+(5, 'REAR', 'images/cars/lamborghini/revuelto/rear.jpg', 'Revuelto · 赛道后视', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，未获商用授权'),
+(5, 'COVER', 'images/cars/lamborghini/revuelto/cover.jpg', 'Revuelto · 外观', 1, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，未获商用授权'),
+(5, 'FRONT', 'images/cars/lamborghini/revuelto/front.jpg', 'Revuelto · 前视', 2, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，未获商用授权'),
+(5, 'SIDE', 'images/cars/lamborghini/revuelto/side.jpg', 'Revuelto · 侧视', 3, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，未获商用授权'),
+(5, 'INTERIOR', 'images/cars/lamborghini/revuelto/interior.jpg', 'Revuelto · 内饰', 4, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，未获商用授权'),
+(5, 'DETAIL', 'images/cars/lamborghini/revuelto/detail-1.jpg', 'Revuelto · 细节 1', 5, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/revuelto', NULL, '官方公开素材，未获商用授权'),
+(6, 'COVER', 'images/cars/lamborghini/temerario/cover.jpg', 'Temerario · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，未获商用授权'),
+(6, 'FRONT', 'images/cars/lamborghini/temerario/front.jpg', 'Temerario · 前视', 1, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，未获商用授权'),
+(6, 'SIDE', 'images/cars/lamborghini/temerario/side.jpg', 'Temerario · 侧视', 2, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，未获商用授权'),
+(6, 'REAR', 'images/cars/lamborghini/temerario/rear.jpg', 'Temerario · 后视', 3, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，未获商用授权'),
+(6, 'INTERIOR', 'images/cars/lamborghini/temerario/interior.jpg', 'Temerario · 内饰', 4, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，未获商用授权'),
+(6, 'DETAIL', 'images/cars/lamborghini/temerario/detail-1.jpg', 'Temerario · 细节 1', 5, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/temerario', NULL, '官方公开素材，未获商用授权'),
+(7, 'FRONT', 'images/cars/lamborghini/urus-se/front.jpg', 'Urus SE · 前视', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，未获商用授权'),
+(7, 'COVER', 'images/cars/lamborghini/urus-se/cover.jpg', 'Urus SE · 外观', 1, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，未获商用授权'),
+(7, 'SIDE', 'images/cars/lamborghini/urus-se/side.jpg', 'Urus SE · 侧视', 2, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，未获商用授权'),
+(7, 'REAR', 'images/cars/lamborghini/urus-se/rear.jpg', 'Urus SE · 后视', 3, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，未获商用授权'),
+(7, 'INTERIOR', 'images/cars/lamborghini/urus-se/interior.jpg', 'Urus SE · 内饰', 4, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，未获商用授权'),
+(7, 'DETAIL', 'images/cars/lamborghini/urus-se/detail-1.jpg', 'Urus SE · 细节 1', 5, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/models/urus/urus-se', NULL, '官方公开素材，未获商用授权'),
+(8, 'SIDE', 'images/cars/maserati/mc20/side.jpg', 'MC20 · 侧视', 0, 'OFFICIAL_WEBSITE', 'https://www.maserati.com/global/en/models/mc20', NULL, '官方公开素材，未获商用授权'),
+(9, 'SIDE', 'images/cars/maserati/granturismo-folgore/side.jpg', 'GranTurismo Folgore · 侧视', 0, 'OFFICIAL_WEBSITE', 'https://www.maserati.com/global/en/models/granturismo', NULL, '官方公开素材，未获商用授权'),
 (9, 'COVER', 'images/cars/maserati/granturismo-folgore/cover.jpg', 'GranTurismo Folgore · 外观', 1, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:Maserati_GranTurismo_Folgore_2025.jpg', 'Calreyn88', 'CC BY-SA 4.0'),
 (9, 'FRONT', 'images/cars/maserati/granturismo-folgore/front.jpg', 'GranTurismo Folgore · 前视', 2, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:Maserati_GranTurismo_Folgore_2025_1.jpg', 'Calreyn88', 'CC BY-SA 4.0'),
-(10, 'SIDE', 'images/cars/maserati/grecale/side.jpg', 'Grecale · Trofeo 外观 1', 0, 'OFFICIAL_WEBSITE', 'https://www.maserati.com/global/en/models/grecale', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
+(10, 'SIDE', 'images/cars/maserati/grecale/side.jpg', 'Grecale · Trofeo 外观 1', 0, 'OFFICIAL_WEBSITE', 'https://www.maserati.com/global/en/models/grecale', NULL, '官方公开素材，未获商用授权'),
 (10, 'COVER', 'images/cars/maserati/grecale/cover.jpg', 'Grecale · Trofeo 外观 2', 1, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:2023_Maserati_Grecale_Trofeo.jpg', 'Calreyn88', 'CC BY-SA 4.0'),
 (10, 'FRONT', 'images/cars/maserati/grecale/front.jpg', 'Grecale · Trofeo 外观 3', 2, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:Maserati_Grecale_Trofeo_1X7A6386.jpg', 'Alexander Migl', 'CC BY-SA 4.0'),
 (11, 'COVER', 'images/cars/mclaren/750s/cover.jpg', '750S · 外观', 0, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:2023_McLaren_750S_1.jpg', 'Calreyn88', 'CC0'),
@@ -577,27 +605,30 @@ INSERT INTO seed_image (car_id,view_type,image_path,alt_text,sort_order,source_t
 (15, 'COVER', 'images/cars/porsche/911-gt3-rs/cover.jpg', '911 GT3 RS · 外观', 0, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:Porsche_992_GT3_RS_DSC_9055.jpg', 'Alexander Migl', 'CC BY-SA 4.0'),
 (15, 'FRONT', 'images/cars/porsche/911-gt3-rs/front.jpg', '911 GT3 RS · 前视', 1, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:Porsche_992_GT3_RS_MYLE_Festival_2025_DSC_9586_%28cropped%29.jpg', 'Alexander Migl', 'CC BY-SA 4.0'),
 (15, 'REAR', 'images/cars/porsche/911-gt3-rs/rear.jpg', '911 GT3 RS · 后视', 2, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:Porsche_911_GT3_RS_%282022%29_1X7A7164.jpg', 'Alexander-93', 'CC BY-SA 4.0'),
-(16, 'FRONT', 'images/cars/porsche/911-turbo-s/front.jpg', '911 Turbo S · 前视', 0, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/zh/product/Press-kits/%E5%85%A8%E6%96%B0%E4%BF%9D%E6%97%B6%E6%8D%B7-911-Turbo-S/%E6%A6%82%E8%BF%B0.html', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(16, 'COVER', 'images/cars/porsche/911-turbo-s/cover.jpg', '911 Turbo S · 外观', 1, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/zh/product/Press-kits/%E5%85%A8%E6%96%B0%E4%BF%9D%E6%97%B6%E6%8D%B7-911-Turbo-S/%E6%A6%82%E8%BF%B0.html', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(16, 'SIDE', 'images/cars/porsche/911-turbo-s/side.jpg', '911 Turbo S · 侧视', 2, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/zh/product/Press-kits/%E5%85%A8%E6%96%B0%E4%BF%9D%E6%97%B6%E6%8D%B7-911-Turbo-S/%E6%A6%82%E8%BF%B0.html', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(16, 'DETAIL', 'images/cars/porsche/911-turbo-s/detail-1.jpg', '911 Turbo S · 细节 1', 3, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/zh/product/Press-kits/%E5%85%A8%E6%96%B0%E4%BF%9D%E6%97%B6%E6%8D%B7-911-Turbo-S/%E6%A6%82%E8%BF%B0.html', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
+(16, 'FRONT', 'images/cars/porsche/911-turbo-s/front.jpg', '911 Turbo S · 前视', 0, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/zh/product/Press-kits/%E5%85%A8%E6%96%B0%E4%BF%9D%E6%97%B6%E6%8D%B7-911-Turbo-S/%E6%A6%82%E8%BF%B0.html', NULL, '官方公开素材，未获商用授权'),
+(16, 'COVER', 'images/cars/porsche/911-turbo-s/cover.jpg', '911 Turbo S · 外观', 1, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/zh/product/Press-kits/%E5%85%A8%E6%96%B0%E4%BF%9D%E6%97%B6%E6%8D%B7-911-Turbo-S/%E6%A6%82%E8%BF%B0.html', NULL, '官方公开素材，未获商用授权'),
+(16, 'SIDE', 'images/cars/porsche/911-turbo-s/side.jpg', '911 Turbo S · 侧视', 2, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/zh/product/Press-kits/%E5%85%A8%E6%96%B0%E4%BF%9D%E6%97%B6%E6%8D%B7-911-Turbo-S/%E6%A6%82%E8%BF%B0.html', NULL, '官方公开素材，未获商用授权'),
+(16, 'DETAIL', 'images/cars/porsche/911-turbo-s/detail-1.jpg', '911 Turbo S · 细节 1', 3, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/zh/product/Press-kits/%E5%85%A8%E6%96%B0%E4%BF%9D%E6%97%B6%E6%8D%B7-911-Turbo-S/%E6%A6%82%E8%BF%B0.html', NULL, '官方公开素材，未获商用授权'),
 (17, 'COVER', 'images/cars/porsche/taycan-turbo-gt/cover.jpg', 'Taycan Turbo GT · 外观', 0, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:2024_Porsche_Taycan_Turbo_GT_Weissach.jpg', 'Calreyn88', 'CC BY-SA 4.0'),
 (17, 'FRONT', 'images/cars/porsche/taycan-turbo-gt/front.jpg', 'Taycan Turbo GT · 前视', 1, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:2024_Porsche_Taycan_Turbo_GT_Weissach_%2822690%29.jpg', 'Calreyn88', 'CC BY-SA 4.0'),
 (17, 'REAR', 'images/cars/porsche/taycan-turbo-gt/rear.jpg', 'Taycan Turbo GT · 后视', 2, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:2024_Porsche_Taycan_Turbo_GT.jpg', 'Calreyn88', 'CC BY-SA 4.0'),
 (17, 'DETAIL', 'images/cars/porsche/taycan-turbo-gt/detail-1.jpg', 'Taycan Turbo GT · 细节 1', 3, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:2025_Porsche_Taycan_Turbo_GT_-_01.jpg', 'Oleg Yunakov', 'CC BY-SA 4.0'),
 (18, 'COVER', 'images/cars/porsche/panamera-turbo-s-e-hybrid/cover.jpg', 'Panamera Turbo S E-Hybrid · 外观', 0, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:Porsche_Panamera_Turbo_S_E-Hybrid_%2854375467911%29.jpg', 'Alexandre Prevot (Flickr)', 'CC BY-SA 2.0'),
 (18, 'FRONT', 'images/cars/porsche/panamera-turbo-s-e-hybrid/front.jpg', 'Panamera Turbo S E-Hybrid · 前视', 1, 'WIKIMEDIA', 'https://commons.wikimedia.org/wiki/File:Porsche_Panamera_Turbo_S_E-Hybrid_%2854389762887%29.jpg', 'Alexandre Prevot (Flickr)', 'CC BY-SA 2.0'),
-(18, 'DETAIL', 'images/cars/porsche/panamera-turbo-s-e-hybrid/detail-1.jpg', 'Panamera Turbo S E-Hybrid · 行驶画面', 2, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/en_US/products/porsche-panamera-turbo-s-e-hybrid-and-panamera-gts-36871.html', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(19, 'COVER', 'images/cars/bugatti/tourbillon/cover.jpg', 'Tourbillon · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(19, 'DETAIL', 'images/cars/bugatti/tourbillon/detail-1.jpg', 'Tourbillon · 影棚图 1', 1, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(19, 'DETAIL', 'images/cars/bugatti/tourbillon/detail-2.jpg', 'Tourbillon · 影棚图 2', 2, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(19, 'DETAIL', 'images/cars/bugatti/tourbillon/detail-3.jpg', 'Tourbillon · 影棚图 3', 3, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(19, 'DETAIL', 'images/cars/bugatti/tourbillon/detail-4.jpg', 'Tourbillon · 底盘', 4, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(20, 'COVER', 'images/cars/bugatti/w16-mistral/cover.jpg', 'W16 Mistral · 外观', 0, 'OFFICIAL_NEWS', 'https://newsroom.bugatti.com/en/press-releases/bugatti-w16-mistral-the-ultimate-roadster', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(20, 'DETAIL', 'images/cars/bugatti/w16-mistral/detail-1.jpg', 'W16 Mistral · 细节 1', 1, 'OFFICIAL_NEWS', 'https://newsroom.bugatti.com/en/press-releases/bugatti-w16-mistral-the-ultimate-roadster', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(20, 'DETAIL', 'images/cars/bugatti/w16-mistral/detail-2.jpg', 'W16 Mistral · 细节 2', 2, 'OFFICIAL_NEWS', 'https://newsroom.bugatti.com/en/press-releases/bugatti-w16-mistral-the-ultimate-roadster', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(21, 'DETAIL', 'images/cars/bugatti/chiron-super-sport/detail-1.jpg', 'Chiron Super Sport · 活动现场', 0, 'OFFICIAL_MEDIA', 'https://newsroom.bugatti.com/en/models/chiron-super-sport', NULL, '官方公开素材，课程教学演示用；未获商用授权'),
-(21, 'COVER', 'images/cars/bugatti/chiron-super-sport/cover.jpg', 'Chiron Super Sport · 车身细节', 1, 'OFFICIAL_MEDIA', 'https://newsroom.bugatti.com/en/models/chiron-super-sport', NULL, '官方公开素材，课程教学演示用；未获商用授权')
+(18, 'DETAIL', 'images/cars/porsche/panamera-turbo-s-e-hybrid/detail-1.jpg', 'Panamera Turbo S E-Hybrid · 行驶画面', 2, 'OFFICIAL_NEWS', 'https://newsroom.porsche.com/en_US/products/porsche-panamera-turbo-s-e-hybrid-and-panamera-gts-36871.html', NULL, '官方公开素材，未获商用授权'),
+(19, 'COVER', 'images/cars/bugatti/tourbillon/cover.jpg', 'Tourbillon · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，未获商用授权'),
+(19, 'DETAIL', 'images/cars/bugatti/tourbillon/detail-1.jpg', 'Tourbillon · 影棚图 1', 1, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，未获商用授权'),
+(19, 'DETAIL', 'images/cars/bugatti/tourbillon/detail-2.jpg', 'Tourbillon · 影棚图 2', 2, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，未获商用授权'),
+(19, 'DETAIL', 'images/cars/bugatti/tourbillon/detail-3.jpg', 'Tourbillon · 影棚图 3', 3, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，未获商用授权'),
+(19, 'DETAIL', 'images/cars/bugatti/tourbillon/detail-4.jpg', 'Tourbillon · 底盘', 4, 'OFFICIAL_WEBSITE', 'https://www.bugatti.com/the-bugatti-models/tourbillon/', NULL, '官方公开素材，未获商用授权'),
+(20, 'COVER', 'images/cars/bugatti/w16-mistral/cover.jpg', 'W16 Mistral · 外观', 0, 'OFFICIAL_NEWS', 'https://newsroom.bugatti.com/en/press-releases/bugatti-w16-mistral-the-ultimate-roadster', NULL, '官方公开素材，未获商用授权'),
+(20, 'DETAIL', 'images/cars/bugatti/w16-mistral/detail-1.jpg', 'W16 Mistral · 细节 1', 1, 'OFFICIAL_NEWS', 'https://newsroom.bugatti.com/en/press-releases/bugatti-w16-mistral-the-ultimate-roadster', NULL, '官方公开素材，未获商用授权'),
+(20, 'DETAIL', 'images/cars/bugatti/w16-mistral/detail-2.jpg', 'W16 Mistral · 细节 2', 2, 'OFFICIAL_NEWS', 'https://newsroom.bugatti.com/en/press-releases/bugatti-w16-mistral-the-ultimate-roadster', NULL, '官方公开素材，未获商用授权'),
+(21, 'DETAIL', 'images/cars/bugatti/chiron-super-sport/detail-1.jpg', 'Chiron Super Sport · 活动现场', 0, 'OFFICIAL_MEDIA', 'https://newsroom.bugatti.com/en/models/chiron-super-sport', NULL, '官方公开素材，未获商用授权'),
+(21, 'COVER', 'images/cars/bugatti/chiron-super-sport/cover.jpg', 'Chiron Super Sport · 车身细节', 1, 'OFFICIAL_MEDIA', 'https://newsroom.bugatti.com/en/models/chiron-super-sport', NULL, '官方公开素材，未获商用授权'),
+(22, 'COVER', 'images/cars/lamborghini/huracan-sterrato/cover.jpg', 'Huracán Sterrato · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/history/huracan-sterrato', NULL, '官方公开素材，未获商用授权'),
+(23, 'COVER', 'images/cars/lamborghini/aventador-svj/cover.jpg', 'Aventador SVJ · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/history/aventador-svj', NULL, '官方公开素材，未获商用授权'),
+(24, 'COVER', 'images/cars/lamborghini/huracan-sto/cover.jpg', 'Huracán STO · 外观', 0, 'OFFICIAL_WEBSITE', 'https://www.lamborghini.com/en-en/history/huracan-sto', NULL, '官方公开素材，未获商用授权')
 ;
 
 INSERT INTO car_image (car_id,view_type,image_path,alt_text,sort_order,source_type,source_url,author,license)
@@ -608,7 +639,138 @@ ON DUPLICATE KEY UPDATE id = car_image.id;
 DROP TEMPORARY TABLE seed_image;
 COMMIT;
 
--- Import checks. Expected: 13, 6, 30, 21, 54, 77.
+-- Phase 7 增量升级。先 USE 目标库，旧流水没有记录的字段保留 NULL。
+
+SET @upgrade = IF(EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema=DATABASE() AND table_name='brand' AND column_name='country'
+), 'DO 0', 'ALTER TABLE brand ADD COLUMN country VARCHAR(50) NULL');
+PREPARE phase7_schema FROM @upgrade;
+EXECUTE phase7_schema;
+DEALLOCATE PREPARE phase7_schema;
+
+SET @upgrade = IF(EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema=DATABASE() AND table_name='category' AND column_name='status'
+), 'DO 0', 'ALTER TABLE category ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT ''ENABLED''');
+PREPARE phase7_schema FROM @upgrade;
+EXECUTE phase7_schema;
+DEALLOCATE PREPARE phase7_schema;
+
+SET @upgrade = IF(EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema=DATABASE() AND table_name='car' AND column_name='recommended'
+), 'DO 0', 'ALTER TABLE car ADD COLUMN recommended TINYINT(1) NOT NULL DEFAULT 1');
+PREPARE phase7_schema FROM @upgrade;
+EXECUTE phase7_schema;
+DEALLOCATE PREPARE phase7_schema;
+
+SET @upgrade = IF(EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema=DATABASE() AND table_name='stock_log' AND column_name='operator_id'
+), 'DO 0', 'ALTER TABLE stock_log ADD COLUMN operator_id BIGINT UNSIGNED NULL');
+PREPARE phase7_schema FROM @upgrade;
+EXECUTE phase7_schema;
+DEALLOCATE PREPARE phase7_schema;
+
+SET @upgrade = IF(EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema=DATABASE() AND table_name='stock_log' AND column_name='stock_before'
+), 'DO 0', 'ALTER TABLE stock_log ADD COLUMN stock_before INT NULL');
+PREPARE phase7_schema FROM @upgrade;
+EXECUTE phase7_schema;
+DEALLOCATE PREPARE phase7_schema;
+
+SET @upgrade = IF(EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema=DATABASE() AND table_name='stock_log' AND column_name='stock_after'
+), 'DO 0', 'ALTER TABLE stock_log ADD COLUMN stock_after INT NULL');
+PREPARE phase7_schema FROM @upgrade;
+EXECUTE phase7_schema;
+DEALLOCATE PREPARE phase7_schema;
+
+-- 车型资料和公开参考价。按 SKU 与车型名称匹配，保留后台自定义价格。
+SET NAMES utf8mb4;
+USE apex_motors;
+START TRANSACTION;
+CREATE TEMPORARY TABLE catalog_reference (
+    sku VARCHAR(40) PRIMARY KEY, name VARCHAR(100) NOT NULL,
+    old_price DECIMAL(14,2), reference_price DECIMAL(14,2), note VARCHAR(100),
+    body_type VARCHAR(30), seats SMALLINT, sort_order INT
+) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+INSERT INTO catalog_reference VALUES
+('APEX-001', 'SF90 Stradale', 5200000.00, 4988000.00, '2020款中国指导价', '硬顶跑车', 2, 64),
+('APEX-002', '296 GTB', 3100000.00, 2988000.00, '中国上市价', '硬顶跑车', 2, 65),
+('APEX-003', '12Cilindri', 4800000.00, 5988000.00, '2024年中国硬顶上市价', '硬顶跑车', 2, 66),
+('APEX-004', 'Purosangue', 5000000.00, 4988000.00, '2023款中国指导价', '四门跑车', 4, 67),
+('APEX-005', 'Revuelto', 6500000.00, 6294994.00, '2023款中国指导价', '硬顶跑车', 2, 68),
+('APEX-006', 'Temerario', 3900000.00, 3180000.00, '2026款中国指导价', '硬顶跑车', 2, 69),
+('APEX-007', 'Urus SE', 3000000.00, 2971000.00, '2026款中国指导价', 'SUV', 5, 70),
+('APEX-008', 'MC20', 2400000.00, 2538800.00, '2024款中国指导价', '硬顶跑车', 2, 71),
+('APEX-009', 'GranTurismo Folgore', 1900000.00, 1988000.00, '2023款中国指导价', '硬顶跑车', 4, 72),
+('APEX-010', 'Grecale', 850000.00, 1018800.00, '2023款中国Trofeo指导价', 'SUV', 5, 73),
+('APEX-011', '750S', 3200000.00, 3488000.00, '中国硬顶指导价', '硬顶跑车', 2, 74),
+('APEX-012', 'GTS', 2200000.00, 1691246.40, '2024年英国选装前报价 179,260 GBP · 2025-12-31折算', '硬顶跑车', 2, 75),
+('APEX-013', 'Artura', 2500000.00, 2380000.00, '中国上市价', '硬顶跑车', 2, 76),
+('APEX-014', 'W1', 18000000.00, 18869200.00, '英国含税约起价 2,000,000 GBP · 2025-12-31折算', '硬顶跑车', 2, 77),
+('APEX-015', '911 GT3 RS', 3000000.00, 3009992.00, '2023款中国指导价', '硬顶跑车', 2, 78),
+('APEX-016', '911 Turbo S', 2500000.00, 2728000.00, '2025年中国硬顶起价', '硬顶跑车', 2, 79),
+('APEX-017', 'Taycan Turbo GT', 1900000.00, 1998000.00, '2024款中国指导价', '轿车', 4, 80),
+('APEX-018', 'Panamera Turbo S E-Hybrid', 1800000.00, 1592023.20, '2025款美国建议零售价 226,500 USD · 2025-12-31折算', '掀背车', 4, 81),
+('APEX-019', 'Tourbillon', 35000000.00, 31294900.00, '欧洲未税起价 3,800,000 EUR · 2025-12-31折算', '硬顶跑车', 2, 82),
+('APEX-020', 'W16 Mistral', 42000000.00, 41177500.00, '欧洲未税价 5,000,000 EUR · 2025-12-31折算', '敞篷跑车', 2, 83),
+('APEX-021', 'Chiron Super Sport', 33000000.00, 26353600.00, '欧洲未税起价 3,200,000 EUR · 2025-12-31折算', '硬顶跑车', 2, 84),
+('APEX-022', 'Huracán Sterrato', 3600000.00, 1920106.50, '2023款美国建议零售价 273,177 USD · 2025-12-31折算', '硬顶跑车', 2, 85),
+('APEX-023', 'Aventador SVJ', 8500000.00, 7559285.00, '中国硬顶上市价', '硬顶跑车', 2, 86),
+('APEX-024', 'Huracán STO', 4300000.00, 3900000.00, '中国建议零售价', '硬顶跑车', 2, 87);
+UPDATE car c JOIN catalog_reference r ON c.sku=r.sku AND c.name=r.name
+SET c.price=r.reference_price, c.price_note=r.note, c.version=c.version+1
+WHERE c.price_note='演示参考价，非官方报价' AND c.price IN (r.old_price,r.reference_price);
+UPDATE car c JOIN catalog_reference r ON c.sku=r.sku AND c.name=r.name
+SET c.seats=r.seats, c.version=c.version+1
+WHERE c.seats IS NULL;
+INSERT INTO car_spec (car_id,group_name,spec_key,spec_label,spec_value,sort_order)
+SELECT c.id,'车身','BODY_TYPE','车身类型',r.body_type,r.sort_order
+FROM car c JOIN catalog_reference r ON c.sku=r.sku AND c.name=r.name
+ON DUPLICATE KEY UPDATE id=car_spec.id;
+DROP TEMPORARY TABLE catalog_reference;
+COMMIT;
+
+
+SET NAMES utf8mb4;
+USE apex_motors;
+
+-- 14. 车型对比，按加入顺序恢复同一用户的选择
+CREATE TABLE IF NOT EXISTS comparison_item (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  car_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_compare_user_car (user_id, car_id),
+  KEY idx_compare_user_order (user_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 仅替换原有的数量范围约束。已有清单和订单明细保留原值。
+SET @upgrade = IF(EXISTS (
+    SELECT 1 FROM information_schema.check_constraints
+    WHERE constraint_schema=DATABASE() AND constraint_name='chk_garage_quantity'
+      AND LOWER(check_clause) LIKE '%between%3%'
+), 'ALTER TABLE garage_item DROP CHECK chk_garage_quantity, ADD CONSTRAINT chk_garage_quantity_positive CHECK (quantity > 0)', 'DO 0');
+PREPARE quantity_upgrade FROM @upgrade;
+EXECUTE quantity_upgrade;
+DEALLOCATE PREPARE quantity_upgrade;
+
+-- 仅替换原有的数量范围约束。已有清单和订单明细保留原值。
+SET @upgrade = IF(EXISTS (
+    SELECT 1 FROM information_schema.check_constraints
+    WHERE constraint_schema=DATABASE() AND constraint_name='chk_order_item_quantity'
+      AND LOWER(check_clause) LIKE '%between%3%'
+), 'ALTER TABLE sales_order_item DROP CHECK chk_order_item_quantity, ADD CONSTRAINT chk_order_item_quantity_positive CHECK (quantity > 0)', 'DO 0');
+PREPARE quantity_upgrade FROM @upgrade;
+EXECUTE quantity_upgrade;
+DEALLOCATE PREPARE quantity_upgrade;
+
+-- Import checks. Expected: 14, 6, 30, 24, 85, 80.
 SELECT DATABASE() AS database_name,
        (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()) AS tables_count,
        (SELECT COUNT(*) FROM brand) AS brands,

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('车型管理',~{::main})}">
+<main>
+  <section class="panel">
+    <div class="toolbar">
+      <form class="fields" id="filters" method="get">
+        <input name="q" maxlength="100" th:value="${filter.q}" placeholder="车型名称或 SKU">
+        <select name="brandId"><option value="">全部品牌</option>
+          <option th:each="b : ${catalog.brands}" th:value="${b.id}" th:text="${b.name}" th:selected="${filter.brandId == b.id}"></option>
+        </select>
+        <select name="parentId"><option value="">全部一级分类</option>
+          <option th:each="k : ${catalog.categories}" th:if="${k.level == 1}" th:value="${k.id}" th:text="${k.name}"
+                  th:selected="${filter.parentId == k.id}"></option>
+        </select>
+        <select name="categoryId"><option value="">全部二级分类</option>
+          <option th:each="k : ${catalog.categories}" th:if="${k.level == 2}" th:value="${k.id}" th:text="${k.name}"
+                  th:selected="${filter.categoryId == k.id}"></option>
+        </select>
+        <select name="status"><option value="">全部状态</option><option value="DRAFT" th:selected="${filter.status == 'DRAFT'}">草稿</option><option value="ON_SALE" th:selected="${filter.status == 'ON_SALE'}">在售</option><option value="OFF_SALE" th:selected="${filter.status == 'OFF_SALE'}">下架</option></select>
+        <button>查询</button>
+      </form>
+      <a class="button" th:href="@{/admin/cars/new}">新增车型</a>
+    </div>
+    <table><thead><tr><th>SKU</th><th>车型</th><th>品牌</th><th>分类</th><th>价格</th><th>库存</th><th>状态</th><th>首页推荐</th><th>操作</th></tr></thead>
+      <tbody><tr th:each="c : ${page.records}">
+        <td th:text="${c.sku}"></td><td th:text="${c.name}"></td><td th:text="${c.brand}"></td><td th:text="${c.category}"></td>
+        <td th:text="|¥ ${#numbers.formatDecimal(c.price,1,'COMMA',2,'POINT')}|"></td><td th:text="${c.stock}"></td>
+        <td th:text="${c.status == 'ON_SALE' ? '在售' : (c.status == 'DRAFT' ? '草稿' : '下架')}"></td>
+        <td th:text="${c.recommended ? '是' : '否'}"></td>
+        <td><a class="link" th:href="@{/admin/cars/{id}(id=${c.id})}">详情与编辑</a></td>
+      </tr></tbody>
+    </table>
+    <div th:replace="~{admin/layout :: pagination}"></div>
+  </section>
+</main>
+</html>

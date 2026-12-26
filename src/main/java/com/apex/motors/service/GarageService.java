@@ -19,8 +19,10 @@ public class GarageService {
         this.catalog = catalog;
     }
 
-    public GarageView garage(long userId) {
-        return new GarageView(users.displayName(userId), catalog.cards(favorites.visibleCars(userId)));
+    public GarageView garage(int page, long userId) {
+        if (page < 1) throw new IllegalArgumentException();
+        var results = favorites.visibleCars(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(page, 12), userId);
+        return new GarageView(users.displayName(userId), catalog.cards(results.getRecords()), results);
     }
 
     public boolean contains(long userId, long carId) {

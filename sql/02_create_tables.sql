@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS `user` (
 CREATE TABLE IF NOT EXISTS brand (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   code         VARCHAR(30)     NOT NULL                COMMENT '品牌编码（英文小写）',
+  country VARCHAR(50) NULL,
   name         VARCHAR(50)     NOT NULL                COMMENT '品牌中文名',
   name_en      VARCHAR(50)     DEFAULT NULL            COMMENT '品牌英文名',
   official_url VARCHAR(255)    DEFAULT NULL            COMMENT '官方网站（资料来源追踪）',
@@ -54,6 +55,7 @@ CREATE TABLE IF NOT EXISTS category (
   name       VARCHAR(50)     NOT NULL                COMMENT '分类名称',
   parent_id  BIGINT UNSIGNED NOT NULL DEFAULT 0      COMMENT '0=一级分类；否则为父分类 id',
   level      TINYINT         NOT NULL                COMMENT '层级：1=一级，2=二级（服务端推导并校验）',
+  status VARCHAR(20) NOT NULL DEFAULT 'ENABLED',
   sort_order INT             NOT NULL DEFAULT 0      COMMENT '展示排序',
   created_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
@@ -96,6 +98,7 @@ CREATE TABLE IF NOT EXISTS car (
   status             VARCHAR(20)     NOT NULL DEFAULT 'DRAFT' COMMENT '上架状态：DRAFT/ON_SALE/OFF_SALE',
   version            INT             NOT NULL DEFAULT 0      COMMENT '乐观锁版本号（后台编辑防覆盖）',
   sort_order         INT             NOT NULL DEFAULT 0      COMMENT '首页推荐排序',
+  recommended TINYINT(1) NOT NULL DEFAULT 1,
   source_url         VARCHAR(500)    DEFAULT NULL            COMMENT '官方车型页 URL（资料来源追踪）',
   verified_at        DATE            DEFAULT NULL            COMMENT '资料核验日期（资料来源追踪）',
   created_at         DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -171,7 +174,7 @@ CREATE TABLE IF NOT EXISTS garage_item (
   id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   user_id    BIGINT UNSIGNED NOT NULL                COMMENT '用户 id',
   car_id     BIGINT UNSIGNED NOT NULL                COMMENT '车型 id',
-  quantity   INT             NOT NULL                COMMENT '数量（1~3）',
+  quantity   INT             NOT NULL                COMMENT '购买数量',
   version    INT             NOT NULL DEFAULT 0      COMMENT '乐观锁（并发调整数量）',
   created_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   updated_at DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
@@ -179,7 +182,7 @@ CREATE TABLE IF NOT EXISTS garage_item (
   PRIMARY KEY (id),
   UNIQUE KEY uk_user_car (user_id, car_id),
   KEY idx_user_id (user_id),
-  CONSTRAINT chk_garage_quantity CHECK (quantity BETWEEN 1 AND 3)
+  CONSTRAINT chk_garage_quantity CHECK (quantity > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='购车意向清单表';
 
 -- ---------------------------------------------------------------
@@ -242,12 +245,12 @@ CREATE TABLE IF NOT EXISTS sales_order_item (
   car_name_snapshot  VARCHAR(100)    NOT NULL                COMMENT '车型名快照',
   cover_snapshot     VARCHAR(255)    DEFAULT NULL            COMMENT '封面图路径快照',
   unit_price         DECIMAL(14,2)   NOT NULL                COMMENT '成交单价快照',
-  quantity           INT             NOT NULL                COMMENT '数量（1~3）',
+  quantity           INT             NOT NULL                COMMENT '购买数量',
   line_amount        DECIMAL(14,2)   NOT NULL                COMMENT '行小计 = unit_price × quantity',
   PRIMARY KEY (id),
   UNIQUE KEY uk_order_car (order_id, car_id),
   KEY idx_order_id (order_id),
-  CONSTRAINT chk_order_item_quantity CHECK (quantity BETWEEN 1 AND 3)
+  CONSTRAINT chk_order_item_quantity CHECK (quantity > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单明细表（快照）';
 
 -- ---------------------------------------------------------------
@@ -276,6 +279,9 @@ CREATE TABLE IF NOT EXISTS stock_log (
   change_type VARCHAR(30)     NOT NULL
               COMMENT '类型：ORDER_DEDUCT/ORDER_CANCEL_RESTORE/ADMIN_REPLENISH/ADMIN_ADJUST',
   ref_order_no VARCHAR(40)    DEFAULT NULL            COMMENT '关联订单号（订单扣减/恢复时填写）',
+  stock_after INT NULL,
+  stock_before INT NULL,
+  operator_id BIGINT UNSIGNED NULL,
   remark      VARCHAR(200)    DEFAULT NULL            COMMENT '备注',
   created_at  DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   PRIMARY KEY (id),
@@ -300,3 +306,13 @@ SET @upgrade = IF(EXISTS (
 PREPARE phase2_schema FROM @upgrade;
 EXECUTE phase2_schema;
 DEALLOCATE PREPARE phase2_schema;
+
+-- 14. 车型对比，按加入顺序恢复同一用户的选择
+CREATE TABLE IF NOT EXISTS comparison_item (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NOT NULL,
+  car_id BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_compare_user_car (user_id, car_id),
+  KEY idx_compare_user_order (user_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

@@ -12,7 +12,7 @@
     <a class="link" th:href="@{/account/orders}">我的订单</a>
   </nav>
   <div class="sectionhead">
-    <h2 th:text="|收藏 · ${garage.cars.size()}|"></h2>
+    <h2 th:text="|收藏 · ${pagination.total}|"></h2>
     <span th:text="${garage.displayName}"></span>
   </div>
   <div class="empty" th:if="${garage.cars.isEmpty()}">
@@ -20,6 +20,7 @@
     <a class="link" th:href="@{/cars}">探索车型</a>
   </div>
   <div th:replace="~{car/cards :: grid(${garage.cars})}"></div>
+  <nav th:replace="~{fragments/pager :: pager('/garage', null)}"></nav>
 </main>
 <footer th:replace="~{fragments/common :: footer}"></footer>
 </body></html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN" th:replace="~{admin/layout :: page('订单详情',~{::main})}">
+<main>
+  <section th:with="detail=${orderView.detail},o=${detail.order}" class="panel">
+    <h2 th:text="|${o.orderNo} · ${o.statusLabel()}|"></h2>
+    <p th:text="|${orderView.username} · ${o.contactName} · ${o.contactPhone} · ${#temporals.format(o.createdAt,'yyyy-MM-dd HH:mm:ss')}|"></p>
+    <p th:text="${o.purchaseNote}"></p>
+    <table><thead><tr><th>封面</th><th>成交车型</th><th>SKU</th><th>单价</th><th>数量</th><th>小计</th></tr></thead>
+      <tbody><tr th:each="i : ${detail.items}">
+        <td><img th:if="${i.cover}" th:src="@{'/' + ${i.cover}}" th:alt="${i.name}"></td>
+        <td th:text="|${i.brand} ${i.name}|"></td><td th:text="${i.sku}"></td>
+        <td th:text="|¥ ${#numbers.formatDecimal(i.unitPrice,1,'COMMA',2,'POINT')}|"></td><td th:text="${i.quantity}"></td><td th:text="|¥ ${#numbers.formatDecimal(i.lineAmount,1,'COMMA',2,'POINT')}|"></td>
+      </tr></tbody>
+    </table>
+    <h2 th:text="|订单总额 ¥ ${#numbers.formatDecimal(o.totalAmount,1,'COMMA',2,'POINT')}|"></h2>
+    <div th:if="${detail.payment}" th:with="p=${detail.payment}">
+      <p th:text="|模拟支付凭证 ${p.paymentNo} · ¥ ${#numbers.formatDecimal(p.amount,1,'COMMA',2,'POINT')}|"></p>
+      <p th:text="${#temporals.format(p.paidAt,'yyyy-MM-dd HH:mm')}"></p>
+    </div>
+    <p th:if="${o.cancelledAt}" th:text="|取消时间 ${o.cancelledAt}|"></p>
+    <p th:if="${o.completedAt}" th:text="|完成时间 ${o.completedAt}|"></p>
+    <form th:if="${o.status == 'PAID' or o.status == 'PROCESSING'}" method="post"
+          th:action="@{/admin/orders/{no}/deliver(no=${o.orderNo})}" data-confirm="确认推进订单交付状态？">
+      <input th:replace="~{admin/layout :: csrf}">
+      <button name="target" th:value="${o.status == 'PAID' ? 'PROCESSING' : 'COMPLETED'}"
+              th:text="${o.status == 'PAID' ? '开始处理' : '完成交付'}"></button>
+    </form>
+  </section>
+</main>
+</html>
