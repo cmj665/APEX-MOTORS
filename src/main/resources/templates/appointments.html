@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('我的预约')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <p class="eyebrow">MY GARAGE</p>
+  <h1>我的车库</h1>
+  <nav class="tabs">
+    <a class="link" th:href="@{/garage}">收藏</a>
+    <strong>我的预约</strong>
+    <a class="link" th:href="@{/account/orders}">我的订单</a>
+  </nav>
+  <p role="status" class="notice" th:if="${message}" th:text="${message}"></p>
+  <div class="empty" th:if="${appointments.isEmpty()}">
+    <p>暂无预约</p>
+    <a class="link" th:href="@{/cars}">探索车型 →</a>
+  </div>
+  <div class="panel tablewrap appointments" th:unless="${appointments.isEmpty()}">
+    <table>
+      <thead><tr><th>车型与预约编号</th><th>试驾时间（北京时间）</th><th>预约地点</th><th>联系人</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr th:each="item : ${appointments}">
+          <td><strong th:text="${item.carName}"></strong><br><small th:text="${item.appointmentNo}"></small></td>
+          <td th:text="${#temporals.format(item.appointmentTime,'yyyy-MM-dd HH:mm')}"></td>
+          <td th:text="${item.storeName}"></td>
+          <td><span th:text="${item.contactName}"></span><br><small th:text="${item.contactPhone}"></small></td>
+          <td>
+            <strong th:text="${item.statusLabel()}"></strong>
+            <p th:if="${item.adminRemark}" th:text="${item.adminRemark}"></p>
+            <small th:if="${item.processedAt}" th:text="${#temporals.format(item.processedAt,'yyyy-MM-dd HH:mm')}"></small>
+          </td>
+          <td>
+            <form th:if="${item.cancellable()}" method="post"
+                  th:action="@{/account/appointments/{number}/cancel(number=${item.appointmentNo})}">
+              <input type="hidden" name="csrf" th:value="${session.csrf}">
+              <button class="link danger">取消预约</button>
+            </form>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

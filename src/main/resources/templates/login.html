@@ -11,6 +11,8 @@
       <p role="status" th:if="${message}" th:text="${message}"></p>
       <input type="hidden" name="csrf" th:value="${session.csrf}">
       <input th:if="${carId}" type="hidden" name="carId" th:value="${carId}">
+      <input th:if="${drive}" type="hidden" name="drive" value="true">
+      <p th:if="${drive and !register}" class="muted">登录后继续预约试驾</p>
       <label class="field">用户名
         <input required maxlength="50" name="username" autocomplete="username" th:value="${username}">
       </label>
@@ -25,8 +27,8 @@
       <p role="alert" class="danger" th:if="${error}" th:text="${error}"></p>
       <div class="summary">
         <button th:text="${register} ? '注册' : '登录'"></button>
-        <a class="link" th:if="${register}" th:href="@{/login(carId=${carId})}">已有账号，去登录</a>
-        <a class="link" th:if="${!register and !admin}" th:href="@{/register(carId=${carId})}">注册账号</a>
+        <a class="link" th:if="${register}" th:href="@{/login(carId=${carId},drive=${drive ? true : null})}">已有账号，去登录</a>
+        <a class="link" th:if="${!register and !admin}" th:href="@{/register(carId=${carId},drive=${drive ? true : null})}">注册账号</a>
         <a class="link" th:if="${admin}" th:href="@{/login}">用户登录</a>
         <a class="link" th:if="${!register and !admin}" th:href="@{/admin/login}">管理登录</a>
       </div>

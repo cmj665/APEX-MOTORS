@@ -6,6 +6,7 @@
 <div class="sectionhead"><div><div class="eyebrow">CURATED COLLECTION</div><h2>探索你的梦想座驾</h2></div></div>
 <div class="grid"><article class="card" th:each="car : ${home.cards}"><a th:href="@{/cars/{id}(id=${car.id})}">
 <img class="art" th:src="@{'/' + ${car.image}}" th:alt="${car.name}"></a><div class="body"><span class="eyebrow" th:text="${car.brand}"></span>
-<h3 th:text="${car.name}"></h3><p class="price"><span th:text="${car.priceWan.toPlainString()}"></span> 万 <small>演示参考价</small></p></div></article></div>
+<h3 th:text="${car.name}"></h3><p class="price"><span th:text="${car.priceWan.toPlainString()}"></span> 万 <small>演示参考价</small></p>
+<a th:replace="~{car/actions :: drive(${car.id})}"></a></div></article></div>
 <p th:if="${home.cards.isEmpty()}">暂无展示车型</p><nav class="tabs"><a th:if="${home.page > 1}" th:href="@{/(page=${home.page - 1})}">上一页</a><a th:if="${home.page < home.pages}" th:href="@{/(page=${home.page + 1})}">下一页</a></nav>
 </div></main><footer th:replace="~{fragments/common :: footer}"></footer></body></html>

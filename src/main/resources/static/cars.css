@@ -45,3 +45,28 @@
 .shopping .actions { flex-wrap: nowrap; }
 .shopping .actions button { padding: 9px 12px; }
 .shopping .danger { margin: 6px 0; }
+.appointments td { overflow-wrap: anywhere; max-width: 260px; }
+.appointments td:last-child { white-space: nowrap; }
+.appointments td p { margin: 4px 0; }
+.checkout-link { display: inline-block; padding: 12px 20px; background: var(--ink); color: white; border-radius: 4px; }
+.trade .panel { margin-top: 20px; }
+.trade .summary { flex-wrap: wrap; }
+.trade .tabs a { color: var(--ink); }
+.trade .tabs a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
+.trade td { overflow-wrap: anywhere; }
+.trade .contact { max-width: 640px; }
+.trade textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 4px; }
+.trade .note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.detail .field small, .field #phoneHint { margin: 0; font-weight: 400; }
+input[aria-invalid="true"] { border-color: var(--red); }
+.drive-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 4px;
+  color: var(--ink);
+  background: #e3c993;
+  font-weight: 600;
+}
+.tabs a.drive-link { color: var(--ink); padding: 11px 18px; }
+.drive-link:hover { background: #f3dba9; }

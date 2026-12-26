@@ -34,7 +34,7 @@ public class AccountInterceptor implements HandlerInterceptor {
         boolean admin = path.equals("/admin") || path.startsWith("/admin/");
         boolean restricted = admin || path.equals("/garage") || path.startsWith("/garage/")
             || path.startsWith("/account/") || path.startsWith("/checkout")
-            || path.startsWith("/payment/") || path.startsWith("/test-drive/")
+            || path.startsWith("/payment/") || path.equals("/test-drive") || path.startsWith("/test-drive/")
             || path.equals("/compare") || path.startsWith("/compare/")
             || path.equals("/cart") || path.startsWith("/cart/");
         var session = request.getSession(false);
@@ -56,7 +56,13 @@ public class AccountInterceptor implements HandlerInterceptor {
 
         if (restricted && !path.equals("/admin/login")) {
             if (identity == null) {
-                response.sendRedirect(request.getContextPath() + (admin ? "/admin/login" : "/login"));
+                String loginPath = admin ? "/admin/login" : "/login";
+                String carId = request.getParameter("carId");
+                if (path.equals("/test-drive") && request.getMethod().equals("GET")
+                        && carId != null && carId.matches("[1-9][0-9]{0,18}")) {
+                    loginPath += "?carId=" + carId + "&drive=true";
+                }
+                response.sendRedirect(request.getContextPath() + loginPath);
                 return false;
             }
             if (identity.admin() != admin) {

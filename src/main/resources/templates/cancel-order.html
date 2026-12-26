@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('确认取消订单')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap trade">
+  <h1>确认取消订单</h1>
+  <section class="panel">
+    <p th:text="${order.orderNo}"></p>
+    <p>取消后将恢复库存。如需继续购买，请重新加入清单。</p>
+    <form class="actions" method="post" th:action="@{/account/orders/{number}/cancel(number=${order.orderNo})}">
+      <input type="hidden" name="csrf" th:value="${session.csrf}">
+      <button>确认取消</button>
+      <a class="link" th:href="@{/account/orders/{number}(number=${order.orderNo})}">返回订单</a>
+    </form>
+  </section>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

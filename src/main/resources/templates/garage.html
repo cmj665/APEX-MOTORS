@@ -6,6 +6,11 @@
 <main class="wrap">
   <p class="eyebrow">MY GARAGE</p>
   <h1>我的车库</h1>
+  <nav class="tabs">
+    <strong>收藏</strong>
+    <a class="link" th:href="@{/account/appointments}">我的预约</a>
+    <a class="link" th:href="@{/account/orders}">我的订单</a>
+  </nav>
   <div class="sectionhead">
     <h2 th:text="|收藏 · ${garage.cars.size()}|"></h2>
     <span th:text="${garage.displayName}"></span>

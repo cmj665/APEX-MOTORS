@@ -15,6 +15,9 @@ public interface UserMapper extends BaseMapper<User> {
     @Select("SELECT id, role FROM `user` WHERE id=#{id} AND status='ENABLED'")
     Identity active(long id);
 
+    @Select("SELECT id, role FROM `user` WHERE id=#{id} AND status='ENABLED' AND role='CUSTOMER' FOR UPDATE")
+    Identity lockCustomer(long id);
+
     @Select("SELECT COALESCE(NULLIF(display_name,''), username) FROM `user` WHERE id=#{id}")
     String displayName(long id);
 }

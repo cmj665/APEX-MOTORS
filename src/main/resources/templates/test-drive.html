@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('预约试驾')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap">
+  <nav class="tabs"><a th:href="@{/cars/{id}(id=${car.id})}">← 返回车型详情</a></nav>
+  <section class="detail">
+    <div>
+      <img class="art" th:src="@{'/' + ${car.cover}}" th:alt="${car.name}">
+      <p class="eyebrow" th:text="${car.brand}"></p>
+      <h2 th:text="${car.name}"></h2>
+    </div>
+    <form class="panel" th:action="@{/test-drive}" method="post">
+      <h1>预约试驾</h1>
+      <input type="hidden" name="csrf" th:value="${session.csrf}">
+      <input type="hidden" name="carId" th:value="${car.id}">
+      <p class="danger" role="alert" th:if="${error}" th:text="${error}"></p>
+      <label class="field">联系人
+        <input name="contactName" autocomplete="name" maxlength="50" required th:value="${form?.contactName}">
+      </label>
+      <label th:replace="~{fragments/contact :: phone(${form?.contactPhone})}"></label>
+      <label class="field">预约时间（北京时间）
+        <input name="appointmentTime" type="datetime-local" required th:value="${form?.appointmentTime}"
+               th:min="${earliest.toString()}">
+      </label>
+      <label class="field">预约地点
+        <input name="storeName" maxlength="100" required th:value="${form?.storeName}" placeholder="填写试驾门店或地址">
+      </label>
+      <button>提交预约</button>
+    </form>
+  </section>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

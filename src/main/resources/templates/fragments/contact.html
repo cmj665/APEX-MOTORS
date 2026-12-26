@@ -1,0 +1,7 @@
+<label th:fragment="phone(value)" class="field">
+  联系电话
+  <input name="contactPhone" type="tel" autocomplete="tel" required maxlength="20"
+         pattern="(?:[+ \(\)\-]*[0-9]){7,}[+ \(\)\-]*"
+         aria-describedby="phoneHint" th:value="${value}">
+  <small id="phoneHint" aria-live="polite">至少 7 位数字，最多 20 个字符，可用 +、括号、空格和短横线</small>
+</label>

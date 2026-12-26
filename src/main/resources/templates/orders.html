@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head th:replace="~{fragments/common :: head('我的订单')}"></head>
+<body>
+<header th:replace="~{fragments/common :: header}"></header>
+<main class="wrap trade">
+  <p class="eyebrow">MY GARAGE</p>
+  <h1>我的车库</h1>
+  <nav class="tabs">
+    <a class="link" th:href="@{/garage}">收藏</a>
+    <a class="link" th:href="@{/account/appointments}">我的预约</a>
+    <strong>我的订单</strong>
+  </nav>
+  <nav class="tabs" aria-label="订单状态">
+    <a th:href="@{/account/orders}" th:aria-current="${filter == null ? 'page' : null}">全部</a>
+    <a th:each="state : ${filters}" th:href="@{/account/orders(status=${state.name()})}"
+       th:aria-current="${filter == state ? 'page' : null}" th:text="${state.label}"></a>
+  </nav>
+  <div class="empty" th:if="${orders.isEmpty()}">暂无订单</div>
+  <div class="panel tablewrap" th:unless="${orders.isEmpty()}">
+    <table>
+      <thead><tr><th>订单号</th><th>创建时间</th><th>总额</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+        <tr th:each="order : ${orders}">
+          <td th:text="${order.orderNo}"></td>
+          <td th:text="${#temporals.format(order.createdAt,'yyyy-MM-dd HH:mm:ss')}"></td>
+          <td th:text="|¥ ${#numbers.formatDecimal(order.totalAmount,1,'COMMA',2,'POINT')}|"></td>
+          <td th:text="${order.statusLabel()}"></td>
+          <td><a class="link" th:href="@{/account/orders/{number}(number=${order.orderNo})}">查看详情</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+<footer th:replace="~{fragments/common :: footer}"></footer>
+</body>
+</html>

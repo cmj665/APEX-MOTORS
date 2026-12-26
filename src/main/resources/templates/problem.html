@@ -7,10 +7,12 @@
   <h1 th:text="${message}"></h1>
   <div class="tabs" th:if="${shopping}">
     <a class="link" th:href="@{/cart}">查看购车清单</a>
+    <a class="link" th:href="@{/account/orders}">我的订单</a>
     <a class="link" th:href="@{/compare}">查看车型对比</a>
     <a class="link" th:href="@{/cars}">探索车型</a>
   </div>
-  <a th:unless="${shopping}" th:href="@{/}">返回首页</a>
+  <a th:if="${appointmentError}" th:href="@{/account/appointments}">查看我的预约</a>
+  <a th:unless="${shopping == true or appointmentError == true}" th:href="@{/}">返回首页</a>
 </main>
 </body>
 </html>

@@ -50,6 +50,7 @@
     </div>
     <div class="summary">
       <h2 th:text="|合计 ¥ ${#numbers.formatDecimal(cart.total,1,'COMMA',2,'POINT')}|"></h2>
+      <a class="checkout-link" th:href="@{/checkout}">前往结算 →</a>
       <a class="link" th:href="@{/cars}">继续选车 →</a>
     </div>
   </section>

@@ -17,6 +17,24 @@ document.querySelectorAll(".thumbs button").forEach(button => {
   });
 });
 
+const phone = document.querySelector("[name=contactPhone]");
+if (phone) {
+  const hint = document.getElementById("phoneHint");
+  const instructions = hint.textContent;
+  function validatePhone() {
+    const invalid = !phone.validity.valid;
+    const showError = invalid && phone.value.length > 0;
+    phone.setAttribute("aria-invalid", String(showError));
+    hint.classList.toggle("danger", showError);
+    hint.textContent = showError ? "电话号码格式有误。 " + instructions : instructions;
+    phone.form.querySelector("button").disabled = invalid;
+  }
+  phone.addEventListener("input", validatePhone);
+  phone.addEventListener("change", validatePhone);
+  window.addEventListener("pageshow", validatePhone);
+  validatePhone();
+}
+
 const parent = document.querySelector("[name=parentId]");
 if (parent) {
   const child = document.querySelector("[name=categoryId]");
