@@ -8,32 +8,9 @@
 
 Windows PowerShell，JDK 21，Maven 3.9，MySQL 8。Spring Boot 4.1.2、MyBatis-Plus 3.5.17 和 Thymeleaf 由 Maven 管理。验收脚本需要 Python 3、Node.js 22 或更新版本、Edge 和 PATH 中的 mysql、mysqld、mvn.cmd。项目根目录是执行目录。
 
-## 初始化数据库
-
-新库使用 MySQL 命令行。连接成功后在 mysql> 提示符执行 SOURCE，脚本创建 apex_motors 并导入 14 张表。每次运行检查最后两行，预期 14 表、6 品牌、30 分类、24 车型、85 规格、80 图片，四项异常计数均为 0。
-
-```powershell
-mysql --default-character-set=utf8mb4 -u root -p
-```
-
-```sql
-SOURCE D:/mutiHomework/ApexMotors/sql/apex_motors_full.sql
-```
-
-已有 Phase 7 数据库先备份，确认连接目标后执行以下增量脚本。07 补齐管理字段，08 按 SKU 关联新车型、规格和图片。09 按 SKU 补齐现有车型的座位、车身与公开参考价。仅更新已存在的车型时可单独运行 09。10 新增按账号保存的车型对比记录并取消旧数量上限。已有目录仅更新购物功能时可单独执行 10。遇到主键冲突立即停止并执行 ROLLBACK，核对 SKU、品牌和分类。应用启动时 SQL 初始化关闭。
-
-```sql
-USE apex_motors;
-SOURCE D:/mutiHomework/ApexMotors/sql/07_admin_upgrade.sql
-SOURCE D:/mutiHomework/ApexMotors/sql/08_catalog_upgrade.sql
-SOURCE D:/mutiHomework/ApexMotors/sql/09_catalog_reference.sql
-SOURCE D:/mutiHomework/ApexMotors/sql/10_shopping_upgrade.sql
-SELECT id,sku,name,stock FROM car WHERE sku IN ('APEX-022','APEX-023','APEX-024');
-```
-
 ## 配置与启动
 
-在同一个终端设置连接参数，替换账号名。运行账号需对业务表有读写权限。上传文件保存在工作目录 uploads，迁移时与数据库一起备份。
+确认已有可用的 MySQL 数据源后，在同一个终端配置连接参数并启动项目。请按本机环境替换数据库账号。
 
 ```powershell
 $env:SPRING_DATASOURCE_URL = 'jdbc:mysql://localhost:3306/apex_motors?serverTimezone=Asia/Shanghai'
@@ -63,7 +40,7 @@ java -cp $cp scripts/CreateAccount admin ADMIN ENABLED
 python -X utf8 tests/phase8_final.py
 ```
 
-若 Edge 位于非默认路径，配置 EDGE_BINARY。IDEA 单类运行时使用独立初始化的测试库，通过 SPRING_DATASOURCE_URL、SPRING_DATASOURCE_USERNAME、SPRING_DATASOURCE_PASSWORD 指定连接。测试结束后关闭终端清除临时环境变量。
+若 Edge 位于非默认路径，配置 EDGE_BINARY。IDEA 单类运行时使用独立的测试库，通过 SPRING_DATASOURCE_URL、SPRING_DATASOURCE_USERNAME、SPRING_DATASOURCE_PASSWORD 指定连接。测试结束后关闭终端清除临时环境变量。
 
 ## 目录
 
@@ -71,7 +48,7 @@ python -X utf8 tests/phase8_final.py
 |---|---|
 | src/main/java/com/apex/motors | config 拦截和分页，controller 路由，service 规则和事务，mapper SQL，entity 数据映射，dto 输入，vo 页面模型 |
 | src/main/resources | templates SSR 页面与片段，static 样式、交互和图片 |
-| sql | 初始化及增量升级 |
+| sql | 数据库脚本 |
 | src/test/java | Mapper、Service、MockMvc 和事务测试 |
 | tests | MySQL 隔离环境、HTTP 并发、Edge 回归 |
 | scripts | 账号创建等本地工具 |
